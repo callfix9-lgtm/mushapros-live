@@ -1,0 +1,1887 @@
+[
+  {
+    "name": "House construction",
+    "slug": "house-construction",
+    "category": "Construction and renovations"
+  },
+  {
+    "name": "Home extensions",
+    "slug": "home-extensions",
+    "category": "Construction and renovations"
+  },
+  {
+    "name": "Building plans",
+    "slug": "building-plans",
+    "category": "Construction and renovations"
+  },
+  {
+    "name": "Bricklaying",
+    "slug": "bricklaying",
+    "category": "Construction and renovations"
+  },
+  {
+    "name": "Concrete work",
+    "slug": "concrete-work",
+    "category": "Construction and renovations"
+  },
+  {
+    "name": "Foundation construction",
+    "slug": "foundation-construction",
+    "category": "Construction and renovations"
+  },
+  {
+    "name": "Bathroom renovation",
+    "slug": "bathroom-renovation",
+    "category": "Construction and renovations"
+  },
+  {
+    "name": "Kitchen renovation",
+    "slug": "kitchen-renovation",
+    "category": "Construction and renovations"
+  },
+  {
+    "name": "Office renovation",
+    "slug": "office-renovation",
+    "category": "Construction and renovations"
+  },
+  {
+    "name": "Garage construction",
+    "slug": "garage-construction",
+    "category": "Construction and renovations"
+  },
+  {
+    "name": "Boundary walls",
+    "slug": "boundary-walls",
+    "category": "Construction and renovations"
+  },
+  {
+    "name": "Demolition",
+    "slug": "demolition",
+    "category": "Construction and renovations"
+  },
+  {
+    "name": "Ceiling installation",
+    "slug": "ceiling-installation",
+    "category": "Construction and renovations"
+  },
+  {
+    "name": "Drywall installation",
+    "slug": "drywall-installation",
+    "category": "Construction and renovations"
+  },
+  {
+    "name": "Plastering",
+    "slug": "plastering",
+    "category": "Construction and renovations"
+  },
+  {
+    "name": "Floor screeding",
+    "slug": "floor-screeding",
+    "category": "Construction and renovations"
+  },
+  {
+    "name": "Structural repairs",
+    "slug": "structural-repairs",
+    "category": "Construction and renovations"
+  },
+  {
+    "name": "Project management",
+    "slug": "project-management",
+    "category": "Construction and renovations"
+  },
+  {
+    "name": "Quantity surveying",
+    "slug": "quantity-surveying",
+    "category": "Construction and renovations"
+  },
+  {
+    "name": "Architectural design",
+    "slug": "architectural-design",
+    "category": "Construction and renovations"
+  },
+  {
+    "name": "Building inspection",
+    "slug": "building-inspection",
+    "category": "Construction and renovations"
+  },
+  {
+    "name": "Commercial construction",
+    "slug": "commercial-construction",
+    "category": "Construction and renovations"
+  },
+  {
+    "name": "Warehouse construction",
+    "slug": "warehouse-construction",
+    "category": "Construction and renovations"
+  },
+  {
+    "name": "Carport construction",
+    "slug": "carport-construction",
+    "category": "Construction and renovations"
+  },
+  {
+    "name": "Patio construction",
+    "slug": "patio-construction",
+    "category": "Construction and renovations"
+  },
+  {
+    "name": "Swimming pool construction",
+    "slug": "swimming-pool-construction",
+    "category": "Construction and renovations"
+  },
+  {
+    "name": "Pool renovation",
+    "slug": "pool-renovation",
+    "category": "Construction and renovations"
+  },
+  {
+    "name": "Deck construction",
+    "slug": "deck-construction",
+    "category": "Construction and renovations"
+  },
+  {
+    "name": "Retaining wall construction",
+    "slug": "retaining-wall-construction",
+    "category": "Construction and renovations"
+  },
+  {
+    "name": "Shop fitting",
+    "slug": "shop-fitting",
+    "category": "Construction and renovations"
+  },
+  {
+    "name": "Partition installation",
+    "slug": "partition-installation",
+    "category": "Construction and renovations"
+  },
+  {
+    "name": "Acoustic ceiling installation",
+    "slug": "acoustic-ceiling-installation",
+    "category": "Construction and renovations"
+  },
+  {
+    "name": "Building surveying",
+    "slug": "building-surveying",
+    "category": "Construction and renovations"
+  },
+  {
+    "name": "Site clearance",
+    "slug": "site-clearance",
+    "category": "Construction and renovations"
+  },
+  {
+    "name": "Excavation",
+    "slug": "excavation",
+    "category": "Construction and renovations"
+  },
+  {
+    "name": "Steel fabrication",
+    "slug": "steel-fabrication",
+    "category": "Construction and renovations"
+  },
+  {
+    "name": "Welding",
+    "slug": "welding",
+    "category": "Construction and renovations"
+  },
+  {
+    "name": "Scaffolding hire",
+    "slug": "scaffolding-hire",
+    "category": "Construction and renovations"
+  },
+  {
+    "name": "Concrete cutting",
+    "slug": "concrete-cutting",
+    "category": "Construction and renovations"
+  },
+  {
+    "name": "Concrete polishing",
+    "slug": "concrete-polishing",
+    "category": "Construction and renovations"
+  },
+  {
+    "name": "Blocked drains",
+    "slug": "blocked-drains",
+    "category": "Plumbing and drainage"
+  },
+  {
+    "name": "Drain jetting",
+    "slug": "drain-jetting",
+    "category": "Plumbing and drainage"
+  },
+  {
+    "name": "CCTV drain inspection",
+    "slug": "cctv-drain-inspection",
+    "category": "Plumbing and drainage"
+  },
+  {
+    "name": "Leak detection",
+    "slug": "leak-detection",
+    "category": "Plumbing and drainage"
+  },
+  {
+    "name": "Burst pipe repairs",
+    "slug": "burst-pipe-repairs",
+    "category": "Plumbing and drainage"
+  },
+  {
+    "name": "Geyser installation",
+    "slug": "geyser-installation",
+    "category": "Plumbing and drainage"
+  },
+  {
+    "name": "Geyser repairs",
+    "slug": "geyser-repairs",
+    "category": "Plumbing and drainage"
+  },
+  {
+    "name": "Toilet installation",
+    "slug": "toilet-installation",
+    "category": "Plumbing and drainage"
+  },
+  {
+    "name": "Toilet repairs",
+    "slug": "toilet-repairs",
+    "category": "Plumbing and drainage"
+  },
+  {
+    "name": "Tap repairs",
+    "slug": "tap-repairs",
+    "category": "Plumbing and drainage"
+  },
+  {
+    "name": "Water tank installation",
+    "slug": "water-tank-installation",
+    "category": "Plumbing and drainage"
+  },
+  {
+    "name": "Water pump installation",
+    "slug": "water-pump-installation",
+    "category": "Plumbing and drainage"
+  },
+  {
+    "name": "Sewer repairs",
+    "slug": "sewer-repairs",
+    "category": "Plumbing and drainage"
+  },
+  {
+    "name": "Stormwater drainage",
+    "slug": "stormwater-drainage",
+    "category": "Plumbing and drainage"
+  },
+  {
+    "name": "Septic tank maintenance",
+    "slug": "septic-tank-maintenance",
+    "category": "Plumbing and drainage"
+  },
+  {
+    "name": "Bathroom plumbing",
+    "slug": "bathroom-plumbing",
+    "category": "Plumbing and drainage"
+  },
+  {
+    "name": "Kitchen plumbing",
+    "slug": "kitchen-plumbing",
+    "category": "Plumbing and drainage"
+  },
+  {
+    "name": "Water pressure repairs",
+    "slug": "water-pressure-repairs",
+    "category": "Plumbing and drainage"
+  },
+  {
+    "name": "Pipe replacement",
+    "slug": "pipe-replacement",
+    "category": "Plumbing and drainage"
+  },
+  {
+    "name": "Emergency plumbing",
+    "slug": "emergency-plumbing",
+    "category": "Plumbing and drainage"
+  },
+  {
+    "name": "Electrical repairs",
+    "slug": "electrical-repairs",
+    "category": "Electrical and solar"
+  },
+  {
+    "name": "House wiring",
+    "slug": "house-wiring",
+    "category": "Electrical and solar"
+  },
+  {
+    "name": "Commercial wiring",
+    "slug": "commercial-wiring",
+    "category": "Electrical and solar"
+  },
+  {
+    "name": "Solar installation",
+    "slug": "solar-installation",
+    "category": "Electrical and solar"
+  },
+  {
+    "name": "Inverter installation",
+    "slug": "inverter-installation",
+    "category": "Electrical and solar"
+  },
+  {
+    "name": "Battery backup installation",
+    "slug": "battery-backup-installation",
+    "category": "Electrical and solar"
+  },
+  {
+    "name": "Generator installation",
+    "slug": "generator-installation",
+    "category": "Electrical and solar"
+  },
+  {
+    "name": "Lighting installation",
+    "slug": "lighting-installation",
+    "category": "Electrical and solar"
+  },
+  {
+    "name": "Socket installation",
+    "slug": "socket-installation",
+    "category": "Electrical and solar"
+  },
+  {
+    "name": "Distribution board repairs",
+    "slug": "distribution-board-repairs",
+    "category": "Electrical and solar"
+  },
+  {
+    "name": "Electrical inspection",
+    "slug": "electrical-inspection",
+    "category": "Electrical and solar"
+  },
+  {
+    "name": "Solar maintenance",
+    "slug": "solar-maintenance",
+    "category": "Electrical and solar"
+  },
+  {
+    "name": "Electric fence repairs",
+    "slug": "electric-fence-repairs",
+    "category": "Electrical and solar"
+  },
+  {
+    "name": "Surge protection",
+    "slug": "surge-protection",
+    "category": "Electrical and solar"
+  },
+  {
+    "name": "Outdoor lighting",
+    "slug": "outdoor-lighting",
+    "category": "Electrical and solar"
+  },
+  {
+    "name": "Fault finding",
+    "slug": "fault-finding",
+    "category": "Electrical and solar"
+  },
+  {
+    "name": "Earthing installation",
+    "slug": "earthing-installation",
+    "category": "Electrical and solar"
+  },
+  {
+    "name": "Generator servicing",
+    "slug": "generator-servicing",
+    "category": "Electrical and solar"
+  },
+  {
+    "name": "Roof repairs",
+    "slug": "roof-repairs",
+    "category": "Home maintenance and repairs"
+  },
+  {
+    "name": "Roof installation",
+    "slug": "roof-installation",
+    "category": "Home maintenance and repairs"
+  },
+  {
+    "name": "Waterproofing",
+    "slug": "waterproofing",
+    "category": "Home maintenance and repairs"
+  },
+  {
+    "name": "Interior painting",
+    "slug": "interior-painting",
+    "category": "Home maintenance and repairs"
+  },
+  {
+    "name": "Exterior painting",
+    "slug": "exterior-painting",
+    "category": "Home maintenance and repairs"
+  },
+  {
+    "name": "Tiling",
+    "slug": "tiling",
+    "category": "Home maintenance and repairs"
+  },
+  {
+    "name": "Carpentry",
+    "slug": "carpentry",
+    "category": "Home maintenance and repairs"
+  },
+  {
+    "name": "Door installation",
+    "slug": "door-installation",
+    "category": "Home maintenance and repairs"
+  },
+  {
+    "name": "Window repairs",
+    "slug": "window-repairs",
+    "category": "Home maintenance and repairs"
+  },
+  {
+    "name": "Furniture repairs",
+    "slug": "furniture-repairs",
+    "category": "Home maintenance and repairs"
+  },
+  {
+    "name": "Locksmith services",
+    "slug": "locksmith-services",
+    "category": "Home maintenance and repairs"
+  },
+  {
+    "name": "Appliance repairs",
+    "slug": "appliance-repairs",
+    "category": "Home maintenance and repairs"
+  },
+  {
+    "name": "Refrigerator repairs",
+    "slug": "refrigerator-repairs",
+    "category": "Home maintenance and repairs"
+  },
+  {
+    "name": "Washing machine repairs",
+    "slug": "washing-machine-repairs",
+    "category": "Home maintenance and repairs"
+  },
+  {
+    "name": "Air conditioning installation",
+    "slug": "air-conditioning-installation",
+    "category": "Home maintenance and repairs"
+  },
+  {
+    "name": "Air conditioning servicing",
+    "slug": "air-conditioning-servicing",
+    "category": "Home maintenance and repairs"
+  },
+  {
+    "name": "Glass replacement",
+    "slug": "glass-replacement",
+    "category": "Home maintenance and repairs"
+  },
+  {
+    "name": "Paving",
+    "slug": "paving",
+    "category": "Home maintenance and repairs"
+  },
+  {
+    "name": "Gutter cleaning",
+    "slug": "gutter-cleaning",
+    "category": "Home maintenance and repairs"
+  },
+  {
+    "name": "Gutter installation",
+    "slug": "gutter-installation",
+    "category": "Home maintenance and repairs"
+  },
+  {
+    "name": "Handyman services",
+    "slug": "handyman-services",
+    "category": "Home maintenance and repairs"
+  },
+  {
+    "name": "Floor sanding",
+    "slug": "floor-sanding",
+    "category": "Home maintenance and repairs"
+  },
+  {
+    "name": "Cabinet installation",
+    "slug": "cabinet-installation",
+    "category": "Home maintenance and repairs"
+  },
+  {
+    "name": "Curtain installation",
+    "slug": "curtain-installation",
+    "category": "Home maintenance and repairs"
+  },
+  {
+    "name": "Pool maintenance",
+    "slug": "pool-maintenance",
+    "category": "Home maintenance and repairs"
+  },
+  {
+    "name": "Pool pump repairs",
+    "slug": "pool-pump-repairs",
+    "category": "Home maintenance and repairs"
+  },
+  {
+    "name": "Garage door repairs",
+    "slug": "garage-door-repairs",
+    "category": "Home maintenance and repairs"
+  },
+  {
+    "name": "Gate motor repairs",
+    "slug": "gate-motor-repairs",
+    "category": "Home maintenance and repairs"
+  },
+  {
+    "name": "Blind installation",
+    "slug": "blind-installation",
+    "category": "Home maintenance and repairs"
+  },
+  {
+    "name": "Wallpaper installation",
+    "slug": "wallpaper-installation",
+    "category": "Home maintenance and repairs"
+  },
+  {
+    "name": "Wallpaper removal",
+    "slug": "wallpaper-removal",
+    "category": "Home maintenance and repairs"
+  },
+  {
+    "name": "Vinyl flooring installation",
+    "slug": "vinyl-flooring-installation",
+    "category": "Home maintenance and repairs"
+  },
+  {
+    "name": "Laminate flooring installation",
+    "slug": "laminate-flooring-installation",
+    "category": "Home maintenance and repairs"
+  },
+  {
+    "name": "Hardwood flooring installation",
+    "slug": "hardwood-flooring-installation",
+    "category": "Home maintenance and repairs"
+  },
+  {
+    "name": "Furniture assembly",
+    "slug": "furniture-assembly",
+    "category": "Home maintenance and repairs"
+  },
+  {
+    "name": "Mattress cleaning",
+    "slug": "mattress-cleaning",
+    "category": "Home maintenance and repairs"
+  },
+  {
+    "name": "House cleaning",
+    "slug": "house-cleaning",
+    "category": "Cleaning and pest control"
+  },
+  {
+    "name": "Office cleaning",
+    "slug": "office-cleaning",
+    "category": "Cleaning and pest control"
+  },
+  {
+    "name": "Deep cleaning",
+    "slug": "deep-cleaning",
+    "category": "Cleaning and pest control"
+  },
+  {
+    "name": "Carpet cleaning",
+    "slug": "carpet-cleaning",
+    "category": "Cleaning and pest control"
+  },
+  {
+    "name": "Window cleaning",
+    "slug": "window-cleaning",
+    "category": "Cleaning and pest control"
+  },
+  {
+    "name": "Upholstery cleaning",
+    "slug": "upholstery-cleaning",
+    "category": "Cleaning and pest control"
+  },
+  {
+    "name": "End of tenancy cleaning",
+    "slug": "end-of-tenancy-cleaning",
+    "category": "Cleaning and pest control"
+  },
+  {
+    "name": "Post construction cleaning",
+    "slug": "post-construction-cleaning",
+    "category": "Cleaning and pest control"
+  },
+  {
+    "name": "Laundry services",
+    "slug": "laundry-services",
+    "category": "Cleaning and pest control"
+  },
+  {
+    "name": "Domestic help",
+    "slug": "domestic-help",
+    "category": "Cleaning and pest control"
+  },
+  {
+    "name": "Termite control",
+    "slug": "termite-control",
+    "category": "Cleaning and pest control"
+  },
+  {
+    "name": "Rodent control",
+    "slug": "rodent-control",
+    "category": "Cleaning and pest control"
+  },
+  {
+    "name": "Cockroach control",
+    "slug": "cockroach-control",
+    "category": "Cleaning and pest control"
+  },
+  {
+    "name": "Bed bug treatment",
+    "slug": "bed-bug-treatment",
+    "category": "Cleaning and pest control"
+  },
+  {
+    "name": "Disinfection services",
+    "slug": "disinfection-services",
+    "category": "Cleaning and pest control"
+  },
+  {
+    "name": "Garden maintenance",
+    "slug": "garden-maintenance",
+    "category": "Gardening and landscaping"
+  },
+  {
+    "name": "Lawn mowing",
+    "slug": "lawn-mowing",
+    "category": "Gardening and landscaping"
+  },
+  {
+    "name": "Tree pruning",
+    "slug": "tree-pruning",
+    "category": "Gardening and landscaping"
+  },
+  {
+    "name": "Tree removal",
+    "slug": "tree-removal",
+    "category": "Gardening and landscaping"
+  },
+  {
+    "name": "Landscape design",
+    "slug": "landscape-design",
+    "category": "Gardening and landscaping"
+  },
+  {
+    "name": "Irrigation installation",
+    "slug": "irrigation-installation",
+    "category": "Gardening and landscaping"
+  },
+  {
+    "name": "Hedge trimming",
+    "slug": "hedge-trimming",
+    "category": "Gardening and landscaping"
+  },
+  {
+    "name": "Garden clearance",
+    "slug": "garden-clearance",
+    "category": "Gardening and landscaping"
+  },
+  {
+    "name": "Lawn installation",
+    "slug": "lawn-installation",
+    "category": "Gardening and landscaping"
+  },
+  {
+    "name": "Garden fencing",
+    "slug": "garden-fencing",
+    "category": "Gardening and landscaping"
+  },
+  {
+    "name": "Garden pond maintenance",
+    "slug": "garden-pond-maintenance",
+    "category": "Gardening and landscaping"
+  },
+  {
+    "name": "CCTV installation",
+    "slug": "cctv-installation",
+    "category": "Security and surveillance"
+  },
+  {
+    "name": "Alarm installation",
+    "slug": "alarm-installation",
+    "category": "Security and surveillance"
+  },
+  {
+    "name": "Access control",
+    "slug": "access-control",
+    "category": "Security and surveillance"
+  },
+  {
+    "name": "Electric fencing",
+    "slug": "electric-fencing",
+    "category": "Security and surveillance"
+  },
+  {
+    "name": "Security gate installation",
+    "slug": "security-gate-installation",
+    "category": "Security and surveillance"
+  },
+  {
+    "name": "Security guard services",
+    "slug": "security-guard-services",
+    "category": "Security and surveillance"
+  },
+  {
+    "name": "Intercom installation",
+    "slug": "intercom-installation",
+    "category": "Security and surveillance"
+  },
+  {
+    "name": "CCTV maintenance",
+    "slug": "cctv-maintenance",
+    "category": "Security and surveillance"
+  },
+  {
+    "name": "Security assessment",
+    "slug": "security-assessment",
+    "category": "Security and surveillance"
+  },
+  {
+    "name": "Early childhood tutoring",
+    "slug": "early-childhood-tutoring",
+    "category": "Tutoring and education"
+  },
+  {
+    "name": "Primary school tutoring",
+    "slug": "primary-school-tutoring",
+    "category": "Tutoring and education"
+  },
+  {
+    "name": "Study skills coaching",
+    "slug": "study-skills-coaching",
+    "category": "Tutoring and education"
+  },
+  {
+    "name": "Exam preparation",
+    "slug": "exam-preparation",
+    "category": "Tutoring and education"
+  },
+  {
+    "name": "English language lessons",
+    "slug": "english-language-lessons",
+    "category": "Tutoring and education"
+  },
+  {
+    "name": "Music theory lessons",
+    "slug": "music-theory-lessons",
+    "category": "Tutoring and education"
+  },
+  {
+    "name": "Piano lessons",
+    "slug": "piano-lessons",
+    "category": "Tutoring and education"
+  },
+  {
+    "name": "Guitar lessons",
+    "slug": "guitar-lessons",
+    "category": "Tutoring and education"
+  },
+  {
+    "name": "Swimming lessons",
+    "slug": "swimming-lessons",
+    "category": "Tutoring and education"
+  },
+  {
+    "name": "Driving lessons",
+    "slug": "driving-lessons",
+    "category": "Tutoring and education"
+  },
+  {
+    "name": "Computer literacy lessons",
+    "slug": "computer-literacy-lessons",
+    "category": "Tutoring and education"
+  },
+  {
+    "name": "Special education tutoring",
+    "slug": "special-education-tutoring",
+    "category": "Tutoring and education"
+  },
+  {
+    "name": "O Level Mathematics tutoring",
+    "slug": "o-level-mathematics-tutoring",
+    "category": "Tutoring and education"
+  },
+  {
+    "name": "O Level English tutoring",
+    "slug": "o-level-english-tutoring",
+    "category": "Tutoring and education"
+  },
+  {
+    "name": "O Level Combined Science tutoring",
+    "slug": "o-level-combined-science-tutoring",
+    "category": "Tutoring and education"
+  },
+  {
+    "name": "O Level Biology tutoring",
+    "slug": "o-level-biology-tutoring",
+    "category": "Tutoring and education"
+  },
+  {
+    "name": "O Level Chemistry tutoring",
+    "slug": "o-level-chemistry-tutoring",
+    "category": "Tutoring and education"
+  },
+  {
+    "name": "O Level Physics tutoring",
+    "slug": "o-level-physics-tutoring",
+    "category": "Tutoring and education"
+  },
+  {
+    "name": "O Level Geography tutoring",
+    "slug": "o-level-geography-tutoring",
+    "category": "Tutoring and education"
+  },
+  {
+    "name": "O Level History tutoring",
+    "slug": "o-level-history-tutoring",
+    "category": "Tutoring and education"
+  },
+  {
+    "name": "O Level Commerce tutoring",
+    "slug": "o-level-commerce-tutoring",
+    "category": "Tutoring and education"
+  },
+  {
+    "name": "O Level Accounting tutoring",
+    "slug": "o-level-accounting-tutoring",
+    "category": "Tutoring and education"
+  },
+  {
+    "name": "O Level Computer Science tutoring",
+    "slug": "o-level-computer-science-tutoring",
+    "category": "Tutoring and education"
+  },
+  {
+    "name": "O Level Shona tutoring",
+    "slug": "o-level-shona-tutoring",
+    "category": "Tutoring and education"
+  },
+  {
+    "name": "O Level Ndebele tutoring",
+    "slug": "o-level-ndebele-tutoring",
+    "category": "Tutoring and education"
+  },
+  {
+    "name": "A Level Mathematics tutoring",
+    "slug": "a-level-mathematics-tutoring",
+    "category": "Tutoring and education"
+  },
+  {
+    "name": "A Level Further Mathematics tutoring",
+    "slug": "a-level-further-mathematics-tutoring",
+    "category": "Tutoring and education"
+  },
+  {
+    "name": "A Level Physics tutoring",
+    "slug": "a-level-physics-tutoring",
+    "category": "Tutoring and education"
+  },
+  {
+    "name": "A Level Chemistry tutoring",
+    "slug": "a-level-chemistry-tutoring",
+    "category": "Tutoring and education"
+  },
+  {
+    "name": "A Level Biology tutoring",
+    "slug": "a-level-biology-tutoring",
+    "category": "Tutoring and education"
+  },
+  {
+    "name": "A Level Computer Science tutoring",
+    "slug": "a-level-computer-science-tutoring",
+    "category": "Tutoring and education"
+  },
+  {
+    "name": "A Level Economics tutoring",
+    "slug": "a-level-economics-tutoring",
+    "category": "Tutoring and education"
+  },
+  {
+    "name": "A Level Business Studies tutoring",
+    "slug": "a-level-business-studies-tutoring",
+    "category": "Tutoring and education"
+  },
+  {
+    "name": "A Level Accounting tutoring",
+    "slug": "a-level-accounting-tutoring",
+    "category": "Tutoring and education"
+  },
+  {
+    "name": "A Level Geography tutoring",
+    "slug": "a-level-geography-tutoring",
+    "category": "Tutoring and education"
+  },
+  {
+    "name": "A Level History tutoring",
+    "slug": "a-level-history-tutoring",
+    "category": "Tutoring and education"
+  },
+  {
+    "name": "A Level English Literature tutoring",
+    "slug": "a-level-english-literature-tutoring",
+    "category": "Tutoring and education"
+  },
+  {
+    "name": "A Level Sociology tutoring",
+    "slug": "a-level-sociology-tutoring",
+    "category": "Tutoring and education"
+  },
+  {
+    "name": "University Calculus tutoring",
+    "slug": "university-calculus-tutoring",
+    "category": "Tutoring and education"
+  },
+  {
+    "name": "University Statistics tutoring",
+    "slug": "university-statistics-tutoring",
+    "category": "Tutoring and education"
+  },
+  {
+    "name": "University Programming tutoring",
+    "slug": "university-programming-tutoring",
+    "category": "Tutoring and education"
+  },
+  {
+    "name": "University Economics tutoring",
+    "slug": "university-economics-tutoring",
+    "category": "Tutoring and education"
+  },
+  {
+    "name": "University Accounting tutoring",
+    "slug": "university-accounting-tutoring",
+    "category": "Tutoring and education"
+  },
+  {
+    "name": "University Academic writing tutoring",
+    "slug": "university-academic-writing-tutoring",
+    "category": "Tutoring and education"
+  },
+  {
+    "name": "Website development",
+    "slug": "website-development",
+    "category": "IT and software development"
+  },
+  {
+    "name": "Mobile app development",
+    "slug": "mobile-app-development",
+    "category": "IT and software development"
+  },
+  {
+    "name": "Software development",
+    "slug": "software-development",
+    "category": "IT and software development"
+  },
+  {
+    "name": "Database design",
+    "slug": "database-design",
+    "category": "IT and software development"
+  },
+  {
+    "name": "IT support",
+    "slug": "it-support",
+    "category": "IT and software development"
+  },
+  {
+    "name": "Network installation",
+    "slug": "network-installation",
+    "category": "IT and software development"
+  },
+  {
+    "name": "Cybersecurity consulting",
+    "slug": "cybersecurity-consulting",
+    "category": "IT and software development"
+  },
+  {
+    "name": "Cloud migration",
+    "slug": "cloud-migration",
+    "category": "IT and software development"
+  },
+  {
+    "name": "Computer repairs",
+    "slug": "computer-repairs",
+    "category": "IT and software development"
+  },
+  {
+    "name": "Data recovery",
+    "slug": "data-recovery",
+    "category": "IT and software development"
+  },
+  {
+    "name": "E-commerce development",
+    "slug": "e-commerce-development",
+    "category": "IT and software development"
+  },
+  {
+    "name": "Website maintenance",
+    "slug": "website-maintenance",
+    "category": "IT and software development"
+  },
+  {
+    "name": "API development",
+    "slug": "api-development",
+    "category": "IT and software development"
+  },
+  {
+    "name": "Software testing",
+    "slug": "software-testing",
+    "category": "IT and software development"
+  },
+  {
+    "name": "UI UX design",
+    "slug": "ui-ux-design",
+    "category": "IT and software development"
+  },
+  {
+    "name": "Data analytics",
+    "slug": "data-analytics",
+    "category": "IT and software development"
+  },
+  {
+    "name": "IT training",
+    "slug": "it-training",
+    "category": "IT and software development"
+  },
+  {
+    "name": "Email setup",
+    "slug": "email-setup",
+    "category": "IT and software development"
+  },
+  {
+    "name": "WordPress development",
+    "slug": "wordpress-development",
+    "category": "IT and software development"
+  },
+  {
+    "name": "Shopify development",
+    "slug": "shopify-development",
+    "category": "IT and software development"
+  },
+  {
+    "name": "Search analytics setup",
+    "slug": "search-analytics-setup",
+    "category": "IT and software development"
+  },
+  {
+    "name": "Accessibility testing",
+    "slug": "accessibility-testing",
+    "category": "IT and software development"
+  },
+  {
+    "name": "Technical writing",
+    "slug": "technical-writing",
+    "category": "IT and software development"
+  },
+  {
+    "name": "Server administration",
+    "slug": "server-administration",
+    "category": "IT and software development"
+  },
+  {
+    "name": "Network troubleshooting",
+    "slug": "network-troubleshooting",
+    "category": "IT and software development"
+  },
+  {
+    "name": "Business automation",
+    "slug": "business-automation",
+    "category": "IT and software development"
+  },
+  {
+    "name": "CRM implementation",
+    "slug": "crm-implementation",
+    "category": "IT and software development"
+  },
+  {
+    "name": "ERP implementation",
+    "slug": "erp-implementation",
+    "category": "IT and software development"
+  },
+  {
+    "name": "Spreadsheet automation",
+    "slug": "spreadsheet-automation",
+    "category": "IT and software development"
+  },
+  {
+    "name": "Power BI consulting",
+    "slug": "power-bi-consulting",
+    "category": "IT and software development"
+  },
+  {
+    "name": "Bookkeeping",
+    "slug": "bookkeeping",
+    "category": "Business and accounting"
+  },
+  {
+    "name": "Payroll services",
+    "slug": "payroll-services",
+    "category": "Business and accounting"
+  },
+  {
+    "name": "Tax preparation",
+    "slug": "tax-preparation",
+    "category": "Business and accounting"
+  },
+  {
+    "name": "Business registration assistance",
+    "slug": "business-registration-assistance",
+    "category": "Business and accounting"
+  },
+  {
+    "name": "Business planning",
+    "slug": "business-planning",
+    "category": "Business and accounting"
+  },
+  {
+    "name": "Management consulting",
+    "slug": "management-consulting",
+    "category": "Business and accounting"
+  },
+  {
+    "name": "Financial reporting",
+    "slug": "financial-reporting",
+    "category": "Business and accounting"
+  },
+  {
+    "name": "Inventory management consulting",
+    "slug": "inventory-management-consulting",
+    "category": "Business and accounting"
+  },
+  {
+    "name": "Virtual assistance",
+    "slug": "virtual-assistance",
+    "category": "Business and accounting"
+  },
+  {
+    "name": "Data entry",
+    "slug": "data-entry",
+    "category": "Business and accounting"
+  },
+  {
+    "name": "Recruitment services",
+    "slug": "recruitment-services",
+    "category": "Business and accounting"
+  },
+  {
+    "name": "Business process consulting",
+    "slug": "business-process-consulting",
+    "category": "Business and accounting"
+  },
+  {
+    "name": "Tender preparation",
+    "slug": "tender-preparation",
+    "category": "Business and accounting"
+  },
+  {
+    "name": "Translation services",
+    "slug": "translation-services",
+    "category": "Business and accounting"
+  },
+  {
+    "name": "Transcription services",
+    "slug": "transcription-services",
+    "category": "Business and accounting"
+  },
+  {
+    "name": "Audit services",
+    "slug": "audit-services",
+    "category": "Business and accounting"
+  },
+  {
+    "name": "Business valuation",
+    "slug": "business-valuation",
+    "category": "Business and accounting"
+  },
+  {
+    "name": "Business coaching",
+    "slug": "business-coaching",
+    "category": "Business and accounting"
+  },
+  {
+    "name": "Grant writing",
+    "slug": "grant-writing",
+    "category": "Business and accounting"
+  },
+  {
+    "name": "Proposal writing",
+    "slug": "proposal-writing",
+    "category": "Business and accounting"
+  },
+  {
+    "name": "Procurement consulting",
+    "slug": "procurement-consulting",
+    "category": "Business and accounting"
+  },
+  {
+    "name": "Human resources consulting",
+    "slug": "human-resources-consulting",
+    "category": "Business and accounting"
+  },
+  {
+    "name": "Health and safety consulting",
+    "slug": "health-and-safety-consulting",
+    "category": "Business and accounting"
+  },
+  {
+    "name": "Logo design",
+    "slug": "logo-design",
+    "category": "Marketing and design"
+  },
+  {
+    "name": "Graphic design",
+    "slug": "graphic-design",
+    "category": "Marketing and design"
+  },
+  {
+    "name": "Social media management",
+    "slug": "social-media-management",
+    "category": "Marketing and design"
+  },
+  {
+    "name": "SEO consulting",
+    "slug": "seo-consulting",
+    "category": "Marketing and design"
+  },
+  {
+    "name": "Google Ads management",
+    "slug": "google-ads-management",
+    "category": "Marketing and design"
+  },
+  {
+    "name": "Email marketing",
+    "slug": "email-marketing",
+    "category": "Marketing and design"
+  },
+  {
+    "name": "Content writing",
+    "slug": "content-writing",
+    "category": "Marketing and design"
+  },
+  {
+    "name": "Copywriting",
+    "slug": "copywriting",
+    "category": "Marketing and design"
+  },
+  {
+    "name": "Brand strategy",
+    "slug": "brand-strategy",
+    "category": "Marketing and design"
+  },
+  {
+    "name": "Market research",
+    "slug": "market-research",
+    "category": "Marketing and design"
+  },
+  {
+    "name": "Print design",
+    "slug": "print-design",
+    "category": "Marketing and design"
+  },
+  {
+    "name": "Packaging design",
+    "slug": "packaging-design",
+    "category": "Marketing and design"
+  },
+  {
+    "name": "Video editing",
+    "slug": "video-editing",
+    "category": "Marketing and design"
+  },
+  {
+    "name": "Animation design",
+    "slug": "animation-design",
+    "category": "Marketing and design"
+  },
+  {
+    "name": "Public relations",
+    "slug": "public-relations",
+    "category": "Marketing and design"
+  },
+  {
+    "name": "Digital marketing strategy",
+    "slug": "digital-marketing-strategy",
+    "category": "Marketing and design"
+  },
+  {
+    "name": "Wedding planning",
+    "slug": "wedding-planning",
+    "category": "Events and weddings"
+  },
+  {
+    "name": "Event planning",
+    "slug": "event-planning",
+    "category": "Events and weddings"
+  },
+  {
+    "name": "Catering",
+    "slug": "catering",
+    "category": "Events and weddings"
+  },
+  {
+    "name": "DJ services",
+    "slug": "dj-services",
+    "category": "Events and weddings"
+  },
+  {
+    "name": "Event decoration",
+    "slug": "event-decoration",
+    "category": "Events and weddings"
+  },
+  {
+    "name": "Tent hire",
+    "slug": "tent-hire",
+    "category": "Events and weddings"
+  },
+  {
+    "name": "Chair hire",
+    "slug": "chair-hire",
+    "category": "Events and weddings"
+  },
+  {
+    "name": "Sound system hire",
+    "slug": "sound-system-hire",
+    "category": "Events and weddings"
+  },
+  {
+    "name": "Wedding cake design",
+    "slug": "wedding-cake-design",
+    "category": "Events and weddings"
+  },
+  {
+    "name": "Floristry",
+    "slug": "floristry",
+    "category": "Events and weddings"
+  },
+  {
+    "name": "Event hosting",
+    "slug": "event-hosting",
+    "category": "Events and weddings"
+  },
+  {
+    "name": "Party entertainment",
+    "slug": "party-entertainment",
+    "category": "Events and weddings"
+  },
+  {
+    "name": "Corporate event planning",
+    "slug": "corporate-event-planning",
+    "category": "Events and weddings"
+  },
+  {
+    "name": "Stage lighting",
+    "slug": "stage-lighting",
+    "category": "Events and weddings"
+  },
+  {
+    "name": "Event coordination",
+    "slug": "event-coordination",
+    "category": "Events and weddings"
+  },
+  {
+    "name": "Birthday party planning",
+    "slug": "birthday-party-planning",
+    "category": "Events and weddings"
+  },
+  {
+    "name": "Graduation party planning",
+    "slug": "graduation-party-planning",
+    "category": "Events and weddings"
+  },
+  {
+    "name": "Conference planning",
+    "slug": "conference-planning",
+    "category": "Events and weddings"
+  },
+  {
+    "name": "Event security",
+    "slug": "event-security",
+    "category": "Events and weddings"
+  },
+  {
+    "name": "Wedding dress alterations",
+    "slug": "wedding-dress-alterations",
+    "category": "Events and weddings"
+  },
+  {
+    "name": "Invitation design",
+    "slug": "invitation-design",
+    "category": "Events and weddings"
+  },
+  {
+    "name": "Photo booth hire",
+    "slug": "photo-booth-hire",
+    "category": "Events and weddings"
+  },
+  {
+    "name": "Marquee hire",
+    "slug": "marquee-hire",
+    "category": "Events and weddings"
+  },
+  {
+    "name": "Wedding photography",
+    "slug": "wedding-photography",
+    "category": "Photography and videography"
+  },
+  {
+    "name": "Portrait photography",
+    "slug": "portrait-photography",
+    "category": "Photography and videography"
+  },
+  {
+    "name": "Product photography",
+    "slug": "product-photography",
+    "category": "Photography and videography"
+  },
+  {
+    "name": "Property photography",
+    "slug": "property-photography",
+    "category": "Photography and videography"
+  },
+  {
+    "name": "Event photography",
+    "slug": "event-photography",
+    "category": "Photography and videography"
+  },
+  {
+    "name": "Corporate photography",
+    "slug": "corporate-photography",
+    "category": "Photography and videography"
+  },
+  {
+    "name": "Drone photography",
+    "slug": "drone-photography",
+    "category": "Photography and videography"
+  },
+  {
+    "name": "Wedding videography",
+    "slug": "wedding-videography",
+    "category": "Photography and videography"
+  },
+  {
+    "name": "Documentary production",
+    "slug": "documentary-production",
+    "category": "Photography and videography"
+  },
+  {
+    "name": "Commercial videography",
+    "slug": "commercial-videography",
+    "category": "Photography and videography"
+  },
+  {
+    "name": "Photo editing",
+    "slug": "photo-editing",
+    "category": "Photography and videography"
+  },
+  {
+    "name": "Physiotherapy",
+    "slug": "physiotherapy",
+    "category": "Health and wellness"
+  },
+  {
+    "name": "Occupational therapy",
+    "slug": "occupational-therapy",
+    "category": "Health and wellness"
+  },
+  {
+    "name": "Speech therapy",
+    "slug": "speech-therapy",
+    "category": "Health and wellness"
+  },
+  {
+    "name": "Dietitian consultation",
+    "slug": "dietitian-consultation",
+    "category": "Health and wellness"
+  },
+  {
+    "name": "Counselling",
+    "slug": "counselling",
+    "category": "Health and wellness"
+  },
+  {
+    "name": "Psychology consultation",
+    "slug": "psychology-consultation",
+    "category": "Health and wellness"
+  },
+  {
+    "name": "Nursing care",
+    "slug": "nursing-care",
+    "category": "Health and wellness"
+  },
+  {
+    "name": "Home care assistance",
+    "slug": "home-care-assistance",
+    "category": "Health and wellness"
+  },
+  {
+    "name": "Massage therapy",
+    "slug": "massage-therapy",
+    "category": "Health and wellness"
+  },
+  {
+    "name": "Wellness coaching",
+    "slug": "wellness-coaching",
+    "category": "Health and wellness"
+  },
+  {
+    "name": "Personal training",
+    "slug": "personal-training",
+    "category": "Sports and fitness"
+  },
+  {
+    "name": "Yoga instruction",
+    "slug": "yoga-instruction",
+    "category": "Sports and fitness"
+  },
+  {
+    "name": "Pilates instruction",
+    "slug": "pilates-instruction",
+    "category": "Sports and fitness"
+  },
+  {
+    "name": "Football coaching",
+    "slug": "football-coaching",
+    "category": "Sports and fitness"
+  },
+  {
+    "name": "Tennis coaching",
+    "slug": "tennis-coaching",
+    "category": "Sports and fitness"
+  },
+  {
+    "name": "Athletics coaching",
+    "slug": "athletics-coaching",
+    "category": "Sports and fitness"
+  },
+  {
+    "name": "Cricket coaching",
+    "slug": "cricket-coaching",
+    "category": "Sports and fitness"
+  },
+  {
+    "name": "Basketball coaching",
+    "slug": "basketball-coaching",
+    "category": "Sports and fitness"
+  },
+  {
+    "name": "Fitness classes",
+    "slug": "fitness-classes",
+    "category": "Sports and fitness"
+  },
+  {
+    "name": "Strength coaching",
+    "slug": "strength-coaching",
+    "category": "Sports and fitness"
+  },
+  {
+    "name": "Hairdressing",
+    "slug": "hairdressing",
+    "category": "Beauty and personal care"
+  },
+  {
+    "name": "Barber services",
+    "slug": "barber-services",
+    "category": "Beauty and personal care"
+  },
+  {
+    "name": "Makeup artistry",
+    "slug": "makeup-artistry",
+    "category": "Beauty and personal care"
+  },
+  {
+    "name": "Nail services",
+    "slug": "nail-services",
+    "category": "Beauty and personal care"
+  },
+  {
+    "name": "Braiding",
+    "slug": "braiding",
+    "category": "Beauty and personal care"
+  },
+  {
+    "name": "Facial treatments",
+    "slug": "facial-treatments",
+    "category": "Beauty and personal care"
+  },
+  {
+    "name": "Bridal makeup",
+    "slug": "bridal-makeup",
+    "category": "Beauty and personal care"
+  },
+  {
+    "name": "Hair colouring",
+    "slug": "hair-colouring",
+    "category": "Beauty and personal care"
+  },
+  {
+    "name": "Beauty therapy",
+    "slug": "beauty-therapy",
+    "category": "Beauty and personal care"
+  },
+  {
+    "name": "Eyelash extensions",
+    "slug": "eyelash-extensions",
+    "category": "Beauty and personal care"
+  },
+  {
+    "name": "Furniture removals",
+    "slug": "furniture-removals",
+    "category": "Transport and logistics"
+  },
+  {
+    "name": "Office relocation",
+    "slug": "office-relocation",
+    "category": "Transport and logistics"
+  },
+  {
+    "name": "Courier services",
+    "slug": "courier-services",
+    "category": "Transport and logistics"
+  },
+  {
+    "name": "Freight transport",
+    "slug": "freight-transport",
+    "category": "Transport and logistics"
+  },
+  {
+    "name": "Airport transfers",
+    "slug": "airport-transfers",
+    "category": "Transport and logistics"
+  },
+  {
+    "name": "School transport",
+    "slug": "school-transport",
+    "category": "Transport and logistics"
+  },
+  {
+    "name": "Truck hire",
+    "slug": "truck-hire",
+    "category": "Transport and logistics"
+  },
+  {
+    "name": "Moving assistance",
+    "slug": "moving-assistance",
+    "category": "Transport and logistics"
+  },
+  {
+    "name": "Packing services",
+    "slug": "packing-services",
+    "category": "Transport and logistics"
+  },
+  {
+    "name": "Delivery services",
+    "slug": "delivery-services",
+    "category": "Transport and logistics"
+  },
+  {
+    "name": "Vehicle servicing",
+    "slug": "vehicle-servicing",
+    "category": "Automotive services"
+  },
+  {
+    "name": "Brake repairs",
+    "slug": "brake-repairs",
+    "category": "Automotive services"
+  },
+  {
+    "name": "Clutch repairs",
+    "slug": "clutch-repairs",
+    "category": "Automotive services"
+  },
+  {
+    "name": "Engine diagnostics",
+    "slug": "engine-diagnostics",
+    "category": "Automotive services"
+  },
+  {
+    "name": "Auto electrical repairs",
+    "slug": "auto-electrical-repairs",
+    "category": "Automotive services"
+  },
+  {
+    "name": "Tyre fitting",
+    "slug": "tyre-fitting",
+    "category": "Automotive services"
+  },
+  {
+    "name": "Wheel alignment",
+    "slug": "wheel-alignment",
+    "category": "Automotive services"
+  },
+  {
+    "name": "Panel beating",
+    "slug": "panel-beating",
+    "category": "Automotive services"
+  },
+  {
+    "name": "Car painting",
+    "slug": "car-painting",
+    "category": "Automotive services"
+  },
+  {
+    "name": "Vehicle detailing",
+    "slug": "vehicle-detailing",
+    "category": "Automotive services"
+  },
+  {
+    "name": "Windscreen replacement",
+    "slug": "windscreen-replacement",
+    "category": "Automotive services"
+  },
+  {
+    "name": "Vehicle towing",
+    "slug": "vehicle-towing",
+    "category": "Automotive services"
+  },
+  {
+    "name": "Car air conditioning repairs",
+    "slug": "car-air-conditioning-repairs",
+    "category": "Automotive services"
+  },
+  {
+    "name": "Conveyancing",
+    "slug": "conveyancing",
+    "category": "Legal and property services"
+  },
+  {
+    "name": "Property valuation",
+    "slug": "property-valuation",
+    "category": "Legal and property services"
+  },
+  {
+    "name": "Property management",
+    "slug": "property-management",
+    "category": "Legal and property services"
+  },
+  {
+    "name": "Rental management",
+    "slug": "rental-management",
+    "category": "Legal and property services"
+  },
+  {
+    "name": "Property inspection",
+    "slug": "property-inspection",
+    "category": "Legal and property services"
+  },
+  {
+    "name": "Legal consultation",
+    "slug": "legal-consultation",
+    "category": "Legal and property services"
+  },
+  {
+    "name": "Contract drafting",
+    "slug": "contract-drafting",
+    "category": "Legal and property services"
+  },
+  {
+    "name": "Estate planning",
+    "slug": "estate-planning",
+    "category": "Legal and property services"
+  },
+  {
+    "name": "Mediation",
+    "slug": "mediation",
+    "category": "Legal and property services"
+  },
+  {
+    "name": "Company law consultation",
+    "slug": "company-law-consultation",
+    "category": "Legal and property services"
+  },
+  {
+    "name": "Farm irrigation",
+    "slug": "farm-irrigation",
+    "category": "Agriculture and farming"
+  },
+  {
+    "name": "Borehole drilling",
+    "slug": "borehole-drilling",
+    "category": "Agriculture and farming"
+  },
+  {
+    "name": "Soil testing",
+    "slug": "soil-testing",
+    "category": "Agriculture and farming"
+  },
+  {
+    "name": "Agricultural consulting",
+    "slug": "agricultural-consulting",
+    "category": "Agriculture and farming"
+  },
+  {
+    "name": "Tractor hire",
+    "slug": "tractor-hire",
+    "category": "Agriculture and farming"
+  },
+  {
+    "name": "Crop spraying",
+    "slug": "crop-spraying",
+    "category": "Agriculture and farming"
+  },
+  {
+    "name": "Farm fencing",
+    "slug": "farm-fencing",
+    "category": "Agriculture and farming"
+  },
+  {
+    "name": "Poultry consulting",
+    "slug": "poultry-consulting",
+    "category": "Agriculture and farming"
+  },
+  {
+    "name": "Livestock consulting",
+    "slug": "livestock-consulting",
+    "category": "Agriculture and farming"
+  },
+  {
+    "name": "Greenhouse installation",
+    "slug": "greenhouse-installation",
+    "category": "Agriculture and farming"
+  },
+  {
+    "name": "Farm equipment repairs",
+    "slug": "farm-equipment-repairs",
+    "category": "Agriculture and farming"
+  },
+  {
+    "name": "Dog grooming",
+    "slug": "dog-grooming",
+    "category": "Pet services"
+  },
+  {
+    "name": "Pet sitting",
+    "slug": "pet-sitting",
+    "category": "Pet services"
+  },
+  {
+    "name": "Dog walking",
+    "slug": "dog-walking",
+    "category": "Pet services"
+  },
+  {
+    "name": "Dog training",
+    "slug": "dog-training",
+    "category": "Pet services"
+  },
+  {
+    "name": "Pet boarding",
+    "slug": "pet-boarding",
+    "category": "Pet services"
+  },
+  {
+    "name": "Veterinary consultation",
+    "slug": "veterinary-consultation",
+    "category": "Pet services"
+  },
+  {
+    "name": "Pet transport",
+    "slug": "pet-transport",
+    "category": "Pet services"
+  }
+]

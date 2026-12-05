@@ -1,0 +1,1 @@
+Location directory: searchable, 24 cards initially, lazy visible OpenStreetMap embeds, noninteractive previews. 760 coordinate records; 31 missing coordinates. No municipal boundary polygons available. Online map rendering not tested. Existing V27 retained. For production use a licensed/self-hosted tile or static map service appropriate to traffic.
