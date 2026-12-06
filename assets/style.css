@@ -51,3 +51,12 @@ a.tile[href*="/services/automotive-services/"]:not([data-category-photo])::befor
 a.tile[href*="/services/legal-and-property-services/"]:not([data-category-photo])::before,a.visual-card[href*="/services/legal-and-property-services/"]:not([data-category-photo]):not(:has(>img))::before{background-image:url("https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=480&h=280&q=70")}
 a.tile[href*="/services/agriculture-and-farming/"]:not([data-category-photo])::before,a.visual-card[href*="/services/agriculture-and-farming/"]:not([data-category-photo]):not(:has(>img))::before{background-image:url("https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=480&h=280&q=70")}
 a.tile[href*="/services/pet-services/"]:not([data-category-photo])::before,a.visual-card[href*="/services/pet-services/"]:not([data-category-photo]):not(:has(>img))::before{background-image:url("https://images.unsplash.com/photo-1583337130417-3346a1be7dee?auto=format&fit=crop&w=480&h=280&q=70")}
+
+/* Pricing gallery: readable, responsive cards with subtle photography. */
+main a.tile.pricing-photo-card{display:flex;flex-direction:column;gap:10px;overflow:hidden;padding:9px 9px 15px;min-height:186px;background:rgba(255,255,255,.96);transition:transform .2s ease,box-shadow .2s ease}
+main a.tile.pricing-photo-card:hover{transform:translateY(-3px);box-shadow:0 9px 24px rgba(7,80,67,.12)}
+main a.tile .pricing-card-photo{width:100%;height:126px;display:block;object-fit:cover;border-radius:8px;background:#e5f1eb}
+main a.tile.pricing-photo-card{font-weight:550;line-height:1.35}
+main a.tile.pricing-image-failed{min-height:90px}
+@media(max-width:620px){main a.tile.pricing-photo-card{min-height:160px}main a.tile .pricing-card-photo{height:108px}}
+@media(prefers-reduced-motion:reduce){main a.tile.pricing-photo-card{transition:none}}
