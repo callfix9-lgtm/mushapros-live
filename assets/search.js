@@ -46,12 +46,12 @@ function matches(query) {
 }
 function attachSearch(input,{onCustom,onSelect}={}) {
   const list=document.createElement('div');
-  list.className='suggestions';
+  list.className='suggestions suggestions-above';
   list.id=input.id+'-suggestions';
   list.setAttribute('role','listbox');
   list.setAttribute('aria-label','Suggested services');
   input.parentElement.style.position='relative';
-  input.after(list);
+  input.before(list);
   input.setAttribute('autocomplete','off');
   input.setAttribute('role','combobox');
   input.setAttribute('aria-controls',list.id);
@@ -99,4 +99,14 @@ function attachSearch(input,{onCustom,onSelect}={}) {
   input.addEventListener('focusout',event=>{if(!list.contains(event.relatedTarget))close();});
   close();
   return {draw};
+}
+
+function attachTownSearch(input,items,{labelOf=p=>p.name+', '+p.province,onSelect,valueOf=labelOf}={}){
+ input.removeAttribute('list');input.autocomplete='off';
+ const list=document.createElement('div');list.className='suggestions suggestions-above town-suggestions';list.id=(input.id||'town')+'-suggestions';list.setAttribute('role','listbox');list.setAttribute('aria-label','Suggested locations');input.before(list);
+ input.setAttribute('role','combobox');input.setAttribute('aria-controls',list.id);input.setAttribute('aria-autocomplete','list');input.setAttribute('aria-expanded','false');
+ function close(){list.replaceChildren();input.setAttribute('aria-expanded','false');}
+ function draw(){close();const q=normalizeService(input.value);if(q.length<2)return;const hits=items.filter(p=>q.split(' ').every(w=>normalizeService([p.name,p.province,p.district].join(' ')).includes(w))).sort((a,b)=>Number(!normalizeService(a.name).startsWith(q))-Number(!normalizeService(b.name).startsWith(q))).slice(0,6);
+ for(const p of hits){const b=document.createElement('button');b.type='button';b.setAttribute('role','option');b.textContent=labelOf(p);b.addEventListener('pointerdown',e=>e.preventDefault());b.onclick=()=>{input.value=valueOf(p);close();input.dispatchEvent(new Event('change',{bubbles:true}));onSelect?.(p);input.blur();};list.append(b);}if(!hits.length){const p=document.createElement('p');p.textContent='No matching locations. Try a nearby town.';list.append(p);}input.setAttribute('aria-expanded','true');}
+ input.addEventListener('input',draw);input.addEventListener('focusout',e=>{if(!list.contains(e.relatedTarget))close();});input.addEventListener('keydown',e=>{if(e.key==='Escape')close();if(e.key==='ArrowDown'&&list.querySelector('button')){e.preventDefault();list.querySelector('button').focus();}});list.addEventListener('focusout',e=>{if(!list.contains(e.relatedTarget)&&e.relatedTarget!==input)close();});return {draw,close};
 }

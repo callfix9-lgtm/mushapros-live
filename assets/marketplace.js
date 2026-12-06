@@ -32,15 +32,15 @@ window.MushaMarket = (() => {
     let options=items;
     const normalize=v=>String(v||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').trim();
     function render(){const q=normalize(input.value),words=q.split(/\s+/).filter(Boolean);results.replaceChildren();
-      const matches=options.filter(x=>words.every(word=>normalize(x.label+' '+(x.search||'')).includes(word))).sort((a,b)=>Number(!normalize(a.label).startsWith(q))-Number(!normalize(b.label).startsWith(q))).slice(0,12);
-      for(const item of matches){const b=element('button',item.label);b.type='button';b.onclick=()=>{input.value='';results.hidden=true;onPick(item);};results.append(b);}
+      const matches=options.filter(x=>words.every(word=>normalize(x.label+' '+(x.search||'')).includes(word))).sort((a,b)=>Number(!normalize(a.label).startsWith(q))-Number(!normalize(b.label).startsWith(q))).slice(0,6);
+      for(const item of matches){const b=element('button',item.label);b.type='button';b.addEventListener('pointerdown',e=>e.preventDefault());b.onclick=()=>{input.value='';results.hidden=true;onPick(item);input.blur();};results.append(b);}
       if(!matches.length)results.append(element('p','No matching results. Try another spelling.'));
       results.hidden=false;
     }
     input.addEventListener('input',render);input.addEventListener('focus',render);
     input.addEventListener('keydown',e=>{if(e.key==='Escape')results.hidden=true;if(e.key==='Enter'){e.preventDefault();results.querySelector('button')?.click();}if(e.key==='ArrowDown'){e.preventDefault();results.querySelector('button')?.focus();}});
     box.addEventListener('focusout',e=>{if(!box.contains(e.relatedTarget))results.hidden=true;});
-    box.append(input,results);return {box,input,setItems(items){options=items;results.hidden=true;}};
+    box.append(results,input);return {box,input,setItems(items){options=items;results.hidden=true;}};
   }
   async function professional(root,db,pro) {
     const catalogue=[...serviceFamilies,...services],nameOf=slug=>catalogue.find(x=>x.slug===slug)?.name||slug;

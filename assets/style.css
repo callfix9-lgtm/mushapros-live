@@ -155,3 +155,35 @@ body > .home-header {position:relative;z-index:60;background:#fff;padding:10px 1
 /* Keep professional branding readable inside the shared responsive header. */
 body.business .home-header .home-brand{color:#102d50}body.business .home-header .home-brand span{white-space:normal;line-height:1.1}body.business .home-header .home-navigation a{color:#193b60}body.business .home-header .home-request{color:#fff}
 @media(max-width:480px){body.business .home-header .home-brand span{max-width:8em;font-size:.78rem}}
+
+/* Shared accessible form layout: results precede fields and never overlay them. */
+html{scroll-padding-block:16px 24px;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{overflow-wrap:anywhere}
+input:not([type=checkbox]):not([type=radio]),textarea,select{font-size: max(16px,1rem);max-width:100%;min-width:0;scroll-margin-block:20px}
+.suggestions.suggestions-above{position:static!important;max-height: min(168px,28vh);overflow-y:auto;overscroll-behavior:contain;box-shadow:none;margin:6px 0;background:#fff;border:1px solid #c4d4e3;border-radius:10px}
+.suggestions.suggestions-above:empty{display:none}
+.suggestions.suggestions-above button,.preference-results button,body.business .service-suggestions button{min-height:44px;white-space:normal;overflow-wrap:anywhere;font-size:1rem;line-height:1.35}
+.suggestions.suggestions-above p{padding:8px;margin:0;font-size:.88rem;color:#314a63}
+body.business .service-suggestions,.preference-results{max-height:min(168px,28vh);overscroll-behavior:contain;margin:6px 0}
+@media(max-width:900px){
+ .business-mobile-nav{position:sticky!important;bottom:0;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:5px 3px max(6px,env(safe-area-inset-bottom,0px));width:100%;margin:0}
+ .business-mobile-nav a{min-width:0;min-height:48px;white-space:normal!important;text-align:center;overflow-wrap:normal;line-height:1.2;font-size:clamp(.72rem,2.7vw,.9rem)}
+ .business-shell{padding-bottom:0!important}
+ .customer-sidebar{padding:10px 12px!important}
+ .sidebar-nav{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;overflow:visible!important}
+ .sidebar-nav a{white-space:normal!important;min-height:44px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:.875rem!important;line-height:1.25;padding:6px!important}
+ .sidebar-nav [data-secondary]{display:flex!important}
+ .home-header.home-nav-ready .home-navigation{position:static!important;grid-column:1/-1;max-height:none;box-shadow:none;min-width:0}
+ .home-header .home-brand{white-space:normal;min-width:0;line-height:1.15}
+ .home-header .home-brand span{overflow-wrap:anywhere}
+ .home-header .home-menu-toggle,.home-header .home-request{min-height:44px}
+ .wizard25,.request-card,body.business .pro-panel{width:auto;max-width:100%;padding:clamp(12px,4vw,22px)!important;margin:10px auto!important}
+ body.business .pro-panel .pro-step label{margin-bottom:12px}
+ .wizard25 .actions,.pro-nav{flex-wrap:wrap;gap:8px}
+ .wizard25 .actions button,.pro-nav button{min-height:48px;flex:1 1 100px;max-width:100%;white-space:normal}
+ body.business .service-entry{flex-wrap:wrap}
+ body.business .service-entry input{flex:1 1 150px;min-width:0}
+ body.business .service-entry button{min-height:44px}
+ body.business .pro-select-menu{position:static;max-height:168px;box-shadow:none}
+}
+@media(max-width:360px){.home-header.home-nav-ready{grid-template-columns:minmax(0,1fr) auto}.home-header .home-request{grid-column:1/-1;grid-row:2}.home-header .home-menu-toggle{grid-column:2;grid-row:1}.home-header.home-nav-ready .home-navigation{grid-row:3}.business-header-brand{min-width:0;font-size:.85rem}.business-header-brand img{flex:none}.business-mobile-nav a{font-size:.72rem}}

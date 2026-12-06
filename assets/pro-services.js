@@ -1,5 +1,6 @@
 (()=>{'use strict';
 const field=document.getElementById('serviceSearch'),addButton=document.getElementById('serviceAdd'),suggestions=document.getElementById('serviceSuggestions'),chips=document.getElementById('serviceChips'),count=document.getElementById('serviceCount'),value=document.getElementById('servicesValue'),category=document.getElementById('categoryValue');if(!field)return;
+field.closest('.service-entry').before(suggestions);suggestions.classList.add('suggestions-above');
 // Professional occupations, not customer job descriptions. Aliases match job-specific searches to their trade.
 const professions=[
 ['Plumber','Plumbing and drainage','plumbing|plumbers|bathroom plumbing|bathroom fixing|drain unblocking|blocked drain cleaning|geyser installation|leak detection|sewer repairs|pipe repairs|drain jetting|cctv drain inspection'],

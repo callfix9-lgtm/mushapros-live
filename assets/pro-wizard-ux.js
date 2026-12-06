@@ -2,6 +2,7 @@
 const root=document.getElementById('proWizard');if(!root)return;
 const closeAll=(except)=>document.querySelectorAll('.pro-select-menu').forEach(m=>{if(m!==except){m.hidden=true;m.previousElementSibling?.setAttribute('aria-expanded','false')}});
 root.querySelectorAll('select:not(.pro-native-select)').forEach((select,idx)=>{
+ if(matchMedia('(pointer:coarse)').matches)return;
  const wrap=document.createElement('div');wrap.className='pro-select-wrap';select.parentNode.insertBefore(wrap,select);wrap.append(select);select.classList.add('pro-native-select');select.tabIndex=-1;
  const trigger=document.createElement('button');trigger.type='button';trigger.className='pro-select-button';trigger.setAttribute('aria-haspopup','listbox');trigger.setAttribute('aria-expanded','false');trigger.setAttribute('aria-label',select.closest('label')?.firstChild?.textContent?.trim()||'Choose an option');
  const menu=document.createElement('div');menu.className='pro-select-menu';menu.hidden=true;menu.id='pro-options-'+idx;menu.setAttribute('role','listbox');trigger.setAttribute('aria-controls',menu.id);

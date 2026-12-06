@@ -72,14 +72,13 @@
       serviceLabel.htmlFor=serviceInput.id;serviceLabel.textContent='What service do you need?';
       const searchGroup=document.createElement('div');searchGroup.append(serviceLabel,serviceInput);
       const town=document.createElement('input');
-      town.id='town-answer';town.setAttribute('list','catalog-options');town.placeholder='Enter a town or suburb';
+      town.id='town-answer';town.placeholder='Enter a town or suburb';
       const prior=places.find(place=>place.slug===draft.town);
       town.value=prior?townLabel(prior):'';
       const townLabelEl=document.createElement('label');
       townLabelEl.htmlFor=town.id;townLabelEl.textContent='Where do you need it?';
-      const list=document.createElement('datalist');list.id='catalog-options';
-      for(const place of places)list.append(new Option(townLabel(place)));
-      const locationGroup=document.createElement('div');locationGroup.append(townLabelEl,town,list);
+      const locationGroup=document.createElement('div');locationGroup.append(townLabelEl,town);
+      attachTownSearch(town,places,{labelOf:townLabel});
       const remoteLabel=document.createElement('label');remoteLabel.className='request-remote-option';
       const remoteChoice=document.createElement('input');remoteChoice.id='remote-answer';remoteChoice.type='checkbox';remoteChoice.checked=remote();
       remoteLabel.append(remoteChoice,document.createTextNode('Remote or online'));
