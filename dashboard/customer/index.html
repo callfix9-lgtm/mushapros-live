@@ -1,1 +1,20 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MushaPros Customer Dashboard</title><link rel="stylesheet" href="../../assets/dashboard.css?v=20261206b"></head><body data-role="customer"><header><a href="/">MushaPros Customer</a><span id="dashEmail">Checking account…</span><button id="dashLogout">Sign out</button></header><main><p id="dashStatus" role="status" aria-live="polite">Verifying your secure session…</p><div id="dashContent"></div></main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script><script src="/assets/customer-profile.js"></script><script src="/assets/marketplace.js"></script><script defer src="../../assets/dashboard.js?v=20261206b"></script></body></html>
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#071b3d">
+<title>Customer dashboard | MushaPros</title>
+<link rel="stylesheet" href="/assets/dashboard.css?v=20261206b">
+<link rel="stylesheet" href="/assets/workspace-loading.css">
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script defer src="/assets/workspace.js"></script>
+<script defer src="/assets/customer-profile.js"></script>
+<script defer src="/assets/marketplace.js"></script>
+<script defer src="/assets/dashboard.js"></script>
+</head><body data-role="customer" data-view="overview">
+<main><div id="dashStatus"><div class="workspace-loading" role="status">
+  <div class="workspace-loading-mark"><img src="/assets/logo.webp" width="60" height="60" alt=""></div>
+  <span>MushaPros</span><i aria-hidden="true"></i><span class="workspace-sr-only">Opening your workspace</span>
+</div></div><div id="dashContent"></div></main>
+<noscript><p class="workspace-no-script">Enable JavaScript to open your MushaPros workspace.</p></noscript>
+</body></html>

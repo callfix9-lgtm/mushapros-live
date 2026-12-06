@@ -3,13 +3,19 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>Request a service | MushaPros</title>
 <link rel="stylesheet" href="/assets/style.css">
+<link rel="stylesheet" href="/assets/workspace-loading.css">
 </head><body><header><a class="brand" href="/">MushaPros</a>
 <nav aria-label="Marketplace"><a href="/services/">Services</a><a href="/dashboard/customer/">My requests</a></nav></header>
-<main class="request-page"><section class="wizard25 request-card" aria-labelledby="question">
+<main class="request-page">
+<div class="workspace-loading workspace-loading--inline" id="requestLoading" role="status">
+<div class="workspace-loading-mark"><img src="/assets/logo.webp" width="60" height="60" alt=""></div>
+<span>MushaPros</span><i aria-hidden="true"></i><span class="workspace-sr-only">Opening your request form</span>
+</div>
+<section hidden class="wizard25 request-card" aria-labelledby="question">
 <p id="step">Find a professional</p><div class="request-progress" id="progress" role="progressbar" aria-label="Request progress" aria-valuemin="0" hidden><span aria-hidden="true"></span></div>
-<h1 id="question" tabindex="-1">Checking your account…</h1>
+<h1 id="question" tabindex="-1">Request a service</h1>
 <aside id="savedContact" aria-label="Saved account information"></aside><form id="requestForm"><div id="field"></div><p role="alert" id="error"></p>
 <div class="actions"><button class="secondary" type="button" id="back" hidden>Back</button><button id="next" hidden>Continue</button></div></form>
-<noscript>Enable JavaScript to submit a service request.</noscript></section></main>
+</section><noscript>Enable JavaScript to submit a service request.</noscript></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <script src="/assets/catalog.js"></script><script src="/assets/rules27.js"></script><script src="/assets/customer-profile.js"></script><script src="/assets/wizard.js"></script></body></html>

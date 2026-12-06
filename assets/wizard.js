@@ -4,11 +4,16 @@
   const field = get('field'), question = get('question'), next = get('next'), back = get('back');
   const link = (label, href) => Object.assign(document.createElement('a'), {textContent: label, href, className: 'btn'});
   const params = new URLSearchParams(location.search);
+  function showForm() {
+    get('requestLoading').hidden=true;
+    question.closest('section').hidden=false;
+  }
   const lookup = (items, value) => items.find(item => [item.name, item.slug].some(s => s.toLowerCase() === (value || '').toLowerCase()));
   const townLabel = p => p.name + ', ' + p.province + ' (' + p.district + ')';
   try {
     const db = window.supabase.createClient('https://yezxymvgvxcvmmerizww.supabase.co','sb_publishable_11CD3pYf352MwkM5nxhCTw_Cp9kw10V');
     const {data: {user}, error} = await db.auth.getUser();
+    showForm();
     if (!user) {
       if (error && error.name !== 'AuthSessionMissingError') throw error;
       question.textContent = 'Sign in to request a service';
@@ -85,7 +90,7 @@
     function finish() {
       try {sessionStorage.removeItem(key);} catch {}
       question.textContent='Request submitted';get('step').textContent='Confirmation';updateProgress(steps().length,steps().length,true);
-      field.replaceChildren('You can track this request and compare quotations in your dashboard. ',link('View my requests','/dashboard/customer/#requests'));
+      field.replaceChildren('You can track this request and compare quotations in your dashboard. ',link('View my requests','/dashboard/customer/requests/'));
       back.hidden=true;next.hidden=true;question.focus();
     }
     get('requestForm').onsubmit=async event=>{
@@ -121,5 +126,5 @@
       finally{busy=false;next.disabled=false;back.disabled=false;}
     };
     render(false);
-  } catch {question.textContent='Your account could not be checked';field.append(link('Try again',location.href));}
+  } catch {showForm();question.textContent='Your account could not be checked';field.append(link('Try again',location.href));}
 })();

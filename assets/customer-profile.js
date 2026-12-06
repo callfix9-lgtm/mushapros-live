@@ -1,9 +1,9 @@
 'use strict';
 window.MushaProfile = {
-  avatar(user) {
+  avatar(user,role='customer') {
     const link = document.createElement('a');
     link.className = 'account-avatar';
-    link.href = '/account/?role=customer&view=settings';
+    link.href = role==='pro'?'/dashboard/pro/tools/settings/':'/dashboard/customer/settings/';
     link.textContent = Array.from(user.email || '?')[0].toLocaleUpperCase();
     link.setAttribute('aria-label','Account settings for '+user.email);
     link.title = user.email+' · Account settings';

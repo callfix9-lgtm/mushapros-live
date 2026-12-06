@@ -19,3 +19,4 @@
 .request-list details p {overflow-wrap:anywhere}
 .request-list form button {background:#122f50;color:white;border:0;border-radius:.5rem;padding:.75rem 1rem;cursor:pointer}
 @media(max-width:800px){.customer-main,.customer-sidebar,.content-grid>*{min-width:0}.sidebar-nav{max-width:100%}}
+.customer-hero.workspace-hero {display:block;min-height:0}
