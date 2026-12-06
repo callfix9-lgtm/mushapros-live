@@ -25,44 +25,55 @@ window.MushaMarket = (() => {
       finally{button.disabled=false;}
     };
   }
-  async function professional(root,db,pro) {
-    const form=element('form');form.className='tools-panel';form.id='matching-preferences';
-    const settings=element('details');settings.append(element('summary','Manage services and coverage'));settings.open=location.hash==='#matching-preferences';
-    form.append(element('h2','Your matching preferences'),element('p','Your business profile sets your initial preferences automatically. Add or remove a service and location below.'));
-    const service=field(form,'Service',select([...serviceFamilies,...services].map(s=>[s.slug,s.name])));
-    const area=field(form,'Work location',select(places.map(p=>[p.slug,p.name+', '+p.province+' ('+p.district+')'])));
-    service.onchange=()=>{
-      area.querySelector('option[value="remote"]')?.remove();
-      if(modes27[service.value]==='both'||serviceFamilies.find(item=>item.slug===service.value)?.remote) area.add(new Option('Remote · anywhere','remote'),1);
-    };
-    settings.append(form);root.append(settings);
-    const prefs=element('div');form.append(prefs);
-    async function refreshPreferences() {
-      const {data,error}=await db.from('lead_preferences').select('service_slug,coverage').eq('professional_id',pro.id);
-      if(error)throw error;
-      prefs.replaceChildren();
-      for(const pref of data){
-        const name=[...serviceFamilies,...services].find(s=>s.slug===pref.service_slug)?.name||pref.service_slug;
-        const place=places.find(p=>p.slug===pref.coverage);
-        const row=element('p',name+' · '+(place?place.name+', '+place.province:'Remote')+' ');
-        const remove=element('button','Remove');remove.type='button';remove.setAttribute('aria-label','Remove '+row.textContent.trim());
-        remove.onclick=async()=>{
-          remove.disabled=true;
-          const result=await db.from('lead_preferences').delete().eq('professional_id',pro.id).eq('service_slug',pref.service_slug).eq('coverage',pref.coverage);
-          if(result.error){remove.disabled=false;row.append('Could not remove preference.');return;}
-          location.reload();
-        };
-        row.append(remove);prefs.append(row);
-      }
+  function searchablePicker(label,items,placeholder,onPick){
+    const box=element('div');box.className='preference-picker';
+    const input=element('input');input.type='search';input.placeholder=placeholder;input.autocomplete='off';input.setAttribute('aria-label',label);
+    const results=element('div');results.className='preference-results';results.hidden=true;
+    let options=items;
+    const normalize=v=>String(v||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').trim();
+    function render(){const q=normalize(input.value),words=q.split(/\s+/).filter(Boolean);results.replaceChildren();
+      const matches=options.filter(x=>words.every(word=>normalize(x.label+' '+(x.search||'')).includes(word))).sort((a,b)=>Number(!normalize(a.label).startsWith(q))-Number(!normalize(b.label).startsWith(q))).slice(0,12);
+      for(const item of matches){const b=element('button',item.label);b.type='button';b.onclick=()=>{input.value='';results.hidden=true;onPick(item);};results.append(b);}
+      if(!matches.length)results.append(element('p','No matching results. Try another spelling.'));
+      results.hidden=false;
     }
-    submit(form,'Add service and location',async()=>{
-      const result=await db.from('lead_preferences').insert({professional_id:pro.id,service_slug:service.value,coverage:area.value==='remote'?'':area.value});
-      if(result.error?.code==='23505')return 'This preference is already saved.';
-      if(result.error)throw result.error;
-      location.reload();return 'Preference saved.';
-    });
-    try {await refreshPreferences();} catch {prefs.textContent='Saved preferences could not be loaded.';}
-    const feed=element('div');root.prepend(feed);return businessFeed(feed,db,pro);
+    input.addEventListener('input',render);input.addEventListener('focus',render);
+    input.addEventListener('keydown',e=>{if(e.key==='Escape')results.hidden=true;if(e.key==='Enter'){e.preventDefault();results.querySelector('button')?.click();}if(e.key==='ArrowDown'){e.preventDefault();results.querySelector('button')?.focus();}});
+    box.addEventListener('focusout',e=>{if(!box.contains(e.relatedTarget))results.hidden=true;});
+    box.append(input,results);return {box,input,setItems(items){options=items;results.hidden=true;}};
+  }
+  async function professional(root,db,pro) {
+    const catalogue=[...serviceFamilies,...services],nameOf=slug=>catalogue.find(x=>x.slug===slug)?.name||slug;
+    const locationOf=slug=>{const p=places.find(x=>x.slug===slug);return slug===''?'Remote · anywhere':p?p.name+', '+p.province:slug;};
+    const panel=element('section');panel.className='tools-panel preferences-panel';panel.id='matching-preferences';
+    const details=element('details');details.open=location.hash==='#matching-preferences';details.append(element('summary','Manage services and coverage'));panel.append(details);
+    details.append(element('p','Search for a service or location, select it, then save. Choose all your existing services to expand their coverage in one step.'));
+    const status=element('p');status.setAttribute('role','status');
+    const chosenServices=new Map(),chosenAreas=new Map();let saved=[],ready=false;
+    const serviceChips=element('div'),areaChips=element('div');serviceChips.className=areaChips.className='preference-chips';
+    const draw=(target,map)=>{target.replaceChildren();for(const [key,label] of map){const b=element('button',label+' ×');b.type='button';b.setAttribute('aria-label','Remove '+label);b.onclick=()=>{map.delete(key);draw(target,map);updateRemote();};target.append(b);}};
+    const servicePicker=searchablePicker('Search services',catalogue.map(x=>({key:x.slug,label:x.name,search:[x.category,...(x.aliases||[])].join(' ')})),'Search plumber, construction, electrical…',x=>{chosenServices.set(x.key,x.label);draw(serviceChips,chosenServices);updateRemote();});
+    const locations=places.map(x=>({key:x.slug,label:x.name+', '+x.province,search:x.district+' '+x.type}));
+    const areaPicker=searchablePicker('Search locations',locations,'Type Harare, Bulawayo, suburb…',x=>{chosenAreas.set(x.key,x.label);draw(areaChips,chosenAreas);});
+    function updateRemote(){const remote=chosenServices.size>0&&[...chosenServices.keys()].every(k=>modes27[k]==='both'||serviceFamilies.find(x=>x.slug===k)?.remote);areaPicker.setItems(remote?[{key:'',label:'Remote · anywhere'},...locations]:locations);if(!remote&&chosenAreas.delete(''))draw(areaChips,chosenAreas);}
+    const all=element('button','Use all my saved services');all.type='button';all.className='preference-secondary';all.onclick=()=>{for(const p of saved)chosenServices.set(p.service_slug,nameOf(p.service_slug));draw(serviceChips,chosenServices);updateRemote();};
+    const serviceLabel=element('h3','1. Select services'),areaLabel=element('h3','2. Select locations');const save=element('button','Save services and locations');save.type='button';save.disabled=true;
+    details.append(serviceLabel,servicePicker.box,all,serviceChips,areaLabel,areaPicker.box,areaChips,save,status);
+    const list=element('div');list.className='preference-saved';details.append(element('h3','Saved coverage'),list);
+    const feed=element('div');root.append(panel,feed);
+    function showSaved(){list.replaceChildren();if(!saved.length){list.append(element('p','No saved coverage yet.'));return;}
+      const grouped=new Map();for(const p of saved){if(!grouped.has(p.coverage))grouped.set(p.coverage,[]);grouped.get(p.coverage).push(p.service_slug);}
+      for(const [coverage,slugs] of grouped){const row=element('details');row.className='preference-location';row.append(element('summary',locationOf(coverage)+' · '+slugs.length+' services'));
+        for(const slug of slugs){const line=element('div');line.className='preference-row';const remove=element('button','Remove');remove.type='button';remove.className='preference-secondary';remove.setAttribute('aria-label','Remove '+nameOf(slug)+' from '+locationOf(coverage));remove.onclick=async()=>{remove.disabled=true;try{const result=await db.from('lead_preferences').delete().eq('professional_id',pro.id).eq('service_slug',slug).eq('coverage',coverage);if(result.error)throw result.error;await reload();status.textContent='Preference removed.';feed.dispatchEvent(new Event('preferences-changed'));}catch(e){status.textContent=e.message||'Could not remove preference.';remove.disabled=false;}};line.append(element('span',nameOf(slug)),remove);row.append(line);}list.append(row);}
+    }
+    async function reload(){const rows=[];for(let offset=0;;offset+=1000){const result=await db.from('lead_preferences').select('service_slug,coverage').eq('professional_id',pro.id).order('service_slug').order('coverage').range(offset,offset+999);if(result.error)throw result.error;rows.push(...result.data);if(result.data.length<1000)break;}saved=rows;showSaved();ready=true;save.disabled=false;}
+    save.onclick=async()=>{if(!ready)return;if(!chosenServices.size||!chosenAreas.size){status.textContent='Select at least one service and one location.';return;}
+      const rows=[];const keys=new Set(saved.map(p=>JSON.stringify([p.service_slug,p.coverage])));for(const service_slug of chosenServices.keys())for(const coverage of chosenAreas.keys())if(!keys.has(JSON.stringify([service_slug,coverage])))rows.push({professional_id:pro.id,service_slug,coverage});
+      if(!rows.length){status.textContent='These preferences are already saved.';return;}save.disabled=true;status.textContent='Saving…';
+      try{const result=await db.from('lead_preferences').upsert(rows,{onConflict:'professional_id,service_slug,coverage',ignoreDuplicates:true});if(result.error)throw result.error;await reload();chosenAreas.clear();draw(areaChips,chosenAreas);status.textContent='Saved '+rows.length+' service and location combinations.';feed.dispatchEvent(new Event('preferences-changed'));}catch(e){status.textContent=e.message||'Could not save. Try again.';}finally{save.disabled=false;}
+    };
+    try{await reload();for(const p of saved)chosenServices.set(p.service_slug,nameOf(p.service_slug));draw(serviceChips,chosenServices);updateRemote();}catch(e){status.textContent='Could not load saved preferences. Refresh to retry.';}
+    return businessFeed(feed,db,pro);
   }
 
   async function businessFeed(root,db,pro,view='leads') {
@@ -267,6 +278,7 @@ window.MushaMarket = (() => {
       }
     }
     refresh.onclick=refreshJobs;
+    root.addEventListener('preferences-changed',refreshJobs);
     const refreshVisible=()=>{if(!document.hidden)refreshJobs();};
     document.addEventListener('visibilitychange',refreshVisible);
     window.addEventListener('pageshow',refreshVisible);
@@ -281,6 +293,7 @@ window.MushaMarket = (() => {
     function stopLiveUpdates(event){
       if(event.persisted)return;
       clearInterval(poll);
+      root.removeEventListener('preferences-changed',refreshJobs);
       document.removeEventListener('visibilitychange',refreshVisible);
       window.removeEventListener('pageshow',refreshVisible);
       db.removeChannel(channel);
