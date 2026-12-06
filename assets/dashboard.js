@@ -24,10 +24,10 @@ db.from('notifications').select('title,body,created_at').eq('recipient_id',user.
 const name=(pr.data?.full_name||'').trim().split(' ')[0],jobs=jr.data||[],notifications=nr.data||[];
 status.hidden=true;root.replaceChildren();
 const shell=make('div','customer-shell'),side=make('aside','customer-sidebar'),content=make('div','customer-main');
-add(side,link('◆  MushaPros','/','sidebar-brand'),make('span','sidebar-kicker','CUSTOMER SPACE'));
+const brand=link('','/','sidebar-brand');const logo=make('img','brand-logo');logo.src='/assets/logo.webp';logo.alt='MushaPros logo';add(brand,logo,make('span',null,'MushaPros'));add(side,brand,make('span','sidebar-kicker','CUSTOMER SPACE'));
 const nav=make('nav','sidebar-nav');
 [['⌂','Overview','#overview'],['▤','My requests','#requests'],['✦','Explore services','/services/'],['＋','Find a Pro','/request/'],['♧','Notifications','#notifications'],['↗','Marketplace','/']].forEach(([ico,label,href],i)=>{const a=link(ico+'   '+label,href,i===0?'active':'');nav.append(a)});
-add(side,nav,make('div','sidebar-foot','Find Pros. Compare Quotes. Get It Done.'));
+const signout=make('button','sidebar-logout','↪   Sign out');signout.type='button';signout.onclick=()=>logout.click();add(side,nav,make('div','sidebar-foot','Find Pros. Compare Quotes. Get It Done.'),signout);
 const top=make('div','customer-top');add(top,make('div','breadcrumb','CUSTOMER SPACE  /  OVERVIEW'),make('div','top-user',user.email||'Your account'));content.append(top);
 const hero=make('section','customer-hero');hero.id='overview';
 const heroText=make('div');add(heroText,make('span','eyebrow','YOUR MUSHA PROS DASHBOARD'),make('h1',null,'Welcome'+(name?', '+name:'')+' 👋'),make('p',null,'Your next project starts here. Find trusted local talent, manage requests and stay on top of every update.'));
