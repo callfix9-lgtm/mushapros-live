@@ -28,7 +28,7 @@
     const key='mp-request-draft-'+(user?.id||'guest')+suffix;
     const resumeToken=params.get('resume-request');
     let draft={id:crypto.randomUUID(),service:initialService,town:initialTown};
-    let returning=false;
+    let returning=false;let savedProfile={};if(user){const p=await db.from('profiles').select('full_name,phone').eq('id',user.id).maybeSingle();savedProfile=p.data||{};}
     try {
       const prior=JSON.parse(sessionStorage.getItem(key));
       if(prior?.id)draft=prior;
@@ -59,9 +59,9 @@
       ...MushaQuestions.questions(draft.service,draft.answers),
       ['description','What needs to be done?'],
       ...(emergency()?[]:[['urgency','When do you need help?']]),
-      ['budget','What is your budget in US dollars?'],['review','Review your request']
+      ['budget','What is your budget in US dollars?'],['contact','How can we contact you?'],...(remote()?[]:[['site','Where is the job site?']]),['review','Review your request']
     ];
-    if(returning)index=steps().length-1;
+    if(returning)index=draft.contact?steps().length-1:steps().findIndex(x=>x[0]==='contact');
 
     function renderStart(){
       const serviceInput=document.createElement('input');
@@ -113,9 +113,23 @@
       next.textContent = name === 'review' ? (user?'Submit free request':'Sign in to submit') : 'Continue';
       if(name==='start'){
         renderStart();
+      }else if(name==='contact'){
+        const add=(id,label,value,type='text')=>{const l=document.createElement('label'),i=document.createElement('input');l.textContent=label;i.id=id;i.type=type;i.value=value||'';i.maxLength=100;l.append(i);field.append(l);return i;};
+        const n=add('contact-name','Your full name',draft.contact?.name||savedProfile.full_name);n.required=true;n.autocomplete='name';
+        const p=add('contact-phone','Telephone number (include country code)',draft.contact?.phone||savedProfile.phone,'tel');p.required=true;p.autocomplete='tel';
+        const label=document.createElement('label');label.textContent='Is this also your WhatsApp number?';const mode=document.createElement('select');mode.id='contact-wa-mode';for(const [v,t] of [['same','Yes, same number'],['other','Different WhatsApp number'],['none','No WhatsApp']])mode.add(new Option(t,v));mode.value=draft.contact?.waMode||'none';label.append(mode);field.append(label);
+        const wa=add('contact-wa','WhatsApp number with country code',draft.contact?.whatsapp,'tel');const sync=()=>{wa.parentElement.hidden=mode.value!=='other';wa.required=mode.value==='other';};mode.onchange=sync;sync();
+        field.append('Your contact details are shared privately with authorized MushaPros staff to coordinate your request.');
+      }else if(name==='site'){
+        const label=document.createElement('label');label.textContent='Job-site address or landmark (optional)';const address=document.createElement('textarea');address.id='site-address';address.maxLength=300;address.rows=2;address.value=draft.site?.address||'';label.append(address);field.append(label);
+        const note=document.createElement('p');note.textContent='If you are at the job site, share a one-time location pin. Otherwise skip or enter the job-site address. Staff can use it to coordinate assistance.';
+        const pin=document.createElement('button');pin.type='button';pin.textContent='Share current job-site location';const clear=document.createElement('button');clear.type='button';clear.className='secondary';clear.textContent='Remove location pin';const info=document.createElement('p');info.setAttribute('role','status');
+        const show=()=>{const has=Number.isFinite(draft.site?.lat)&&Number.isFinite(draft.site?.lon);info.textContent=has?'Location pin attached privately.':'No location pin attached.';clear.hidden=!has;};
+        pin.onclick=()=>{if(!navigator.geolocation){info.textContent='Location unavailable. Enter the address instead.';return;}pin.disabled=true;info.textContent='Requesting permission…';navigator.geolocation.getCurrentPosition(pos=>{draft.site={...draft.site,address:address.value,lat:pos.coords.latitude,lon:pos.coords.longitude};persist();pin.disabled=false;show();},()=>{pin.disabled=false;info.textContent='Location unavailable or permission declined. You can continue without it.';},{enableHighAccuracy:true,timeout:15000,maximumAge:0});};
+        clear.onclick=()=>{draft.site={address:address.value};persist();show();};field.append(note,pin,clear,info);show();
       }else if (name === 'review') {
         const list = document.createElement('dl');
-        for (const [label,value] of [['Service',draft.requestedService||service()?.name],['Location',remote()?'Remote':townLabel(places.find(p=>p.slug===draft.town))],...MushaQuestions.entries(draft.service,draft.answers),['Details',draft.description],['Timing',emergency()?'Emergency':draft.urgency],['Budget','US$'+draft.budget]]) {
+        for (const [label,value] of [['Service',draft.requestedService||service()?.name],['Location',remote()?'Remote':townLabel(places.find(p=>p.slug===draft.town))],...MushaQuestions.entries(draft.service,draft.answers),['Details',draft.description],['Timing',emergency()?'Emergency':draft.urgency],['Budget','US$'+draft.budget],['Contact',draft.contact?.name||''],['Phone',draft.contact?.phone||''],['WhatsApp',draft.contact?.whatsapp||'Not available'],['Private job-site details',remote()?'Remote':(draft.site?.address||'No address supplied')+(Number.isFinite(draft.site?.lat)?' · Location pin attached':'')]]) {
           list.append(Object.assign(document.createElement('dt'),{textContent:label}),Object.assign(document.createElement('dd'),{textContent:value}));
         }
         field.append(list,draft.requestedService?'Professionals who take other service requests can see this job. Please leave out personal contact information.':'Matching approved professionals can read your request. Please leave out personal contact information.');
@@ -179,6 +193,8 @@
         for(const key of Object.keys(draft.answers))if(!active.has(key))delete draft.answers[key];
         persist();index++;render();return;
       }
+      if(name==='contact'){const phone=get('contact-phone').value.trim(),mode=get('contact-wa-mode').value,wa=get('contact-wa').value.trim(),person=get('contact-name').value.trim();if(!person||phone.replace(/[^0-9]/g,'').length<7||(mode==='other'&&wa.replace(/[^0-9]/g,'').length<7)){get('error').textContent='Enter valid contact details.';return;}draft.contact={name:person,phone,waMode:mode,whatsapp:mode==='other'?wa:mode==='same'?phone:null};persist();index++;render();return;}
+      if(name==='site'){draft.site={...draft.site,address:get('site-address').value.trim()};persist();index++;render();return;}
       if(name!=='review'){
         const value=get('answer').value.trim();
         if(name==='description'&&value.length<5){get('error').textContent='Please add a little more detail.';return;}
@@ -199,16 +215,17 @@
       try {
         const auth=await db.auth.getUser();
         if(auth.data.user?.id!==user.id) throw new Error('Your session changed. Sign in again with the account that started this request.');
-        const profile=await db.from('profiles').upsert({id:user.id},{onConflict:'id',ignoreDuplicates:true});
+        const profile=await db.from('profiles').upsert({id:user.id,full_name:draft.contact?.name||savedProfile.full_name||null,phone:draft.contact?.phone||savedProfile.phone||null},{onConflict:'id'});
         if(profile.error) throw profile.error;
         const result=await db.from('jobs').insert({id:draft.id,customer_id:user.id,title:service().name,
           service_slug:draft.service,town_slug:remote()?null:draft.town,work_mode:remote()?'remote':'local',
-          requested_service:draft.requestedService||null,service_answers:draft.answers,description:draft.description,budget_usd:Number(draft.budget),urgency:emergency()?'Today':draft.urgency}).select('id').single();
+          requested_service:draft.requestedService||null,service_answers:draft.answers,description:draft.description,budget_usd:Number(draft.budget),urgency:emergency()?'Today':draft.urgency,wa_mode:draft.contact?.waMode||'none'}).select('id').single();
         if(result.error){
           if(result.error.code!=='23505') throw result.error;
           const saved=await db.from('jobs').select('id').eq('id',draft.id).eq('customer_id',user.id).maybeSingle();
           if(!saved.data) throw result.error;
         }
+        const contact=await db.from('job_contacts').upsert({job_id:draft.id,customer_id:user.id,phone:draft.contact?.phone||null,whatsapp:draft.contact?.whatsapp||null,email:user.email,address:remote()?null:(draft.site?.address||null),exact_lat:remote()?null:(draft.site?.lat??null),exact_lon:remote()?null:(draft.site?.lon??null)},{onConflict:'job_id'});if(contact.error)throw contact.error;
         finish();
       } catch(err){get('error').textContent=err.message||'Unable to confirm submission. Please retry.';next.textContent='Retry submission';}
       finally{busy=false;next.disabled=false;back.disabled=false;}
