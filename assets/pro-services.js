@@ -1,35 +1,109 @@
 (()=>{'use strict';
-const field=document.getElementById('serviceSearch'),addButton=document.getElementById('serviceAdd'),suggestions=document.getElementById('serviceSuggestions'),chips=document.getElementById('serviceChips'),count=document.getElementById('serviceCount'),value=document.getElementById('servicesValue'),category=document.getElementById('categoryValue');
-if(!field)return;
-const catalog={
-'Construction and renovations':['General contracting','House construction','Home renovations','Bricklaying','Plastering','Painting','Tiling','Roofing','Carpentry','Kitchen renovation','Bathroom renovation','Building plans','Civil engineering','Quantity surveying','Architectural design','Project management','Waterproofing'],
-'Plumbing and drainage':['Plumbing','Blocked drain cleaning','Drain jetting','Leak detection','Geyser installation','Pipe repairs','Sewer repairs','CCTV drain inspection','Bathroom plumbing'],
-'Electrical and solar':['Electrical installation','Electrical repairs','Solar installation','Solar geysers','Inverter installation','Electrical inspections','Generator installation','House wiring'],
-'Home maintenance and repairs':['Handyman services','Appliance repairs','Furniture assembly','Air conditioning repairs','House painting','Welding','Paving','Glazing'],
-'Cleaning and pest control':['House cleaning','Office cleaning','Deep cleaning','Domestic worker','Maid services','Laundry services','Pest control','Carpet cleaning','Window cleaning'],
-'Gardening and landscaping':['Gardening','Landscaping','Lawn mowing','Tree cutting','Irrigation installation','Garden maintenance'],
-'Security and surveillance':['CCTV installation','Alarm systems','Security guarding','Access control','Electric fencing'],
-'Tutoring and education':['Mathematics tutoring','English tutoring','Computer lessons','Exam preparation','Private tutoring','Language lessons'],
-'IT and software development':['Web development','Website design','Mobile app development','Frontend development','Backend development','Software engineering','WordPress development','IT support','Network installation','Cybersecurity','Database administration','Computer repairs','UI/UX design','E-commerce website development'],
-'Business and accounting':['Bookkeeping','Accounting','Tax consulting','Business registration','Business consulting','Virtual assistance'],
-'Marketing and design':['Graphic design','Logo design','Digital marketing','Social media management','SEO services','Content writing','Branding','Advertising'],
-'Events and weddings':['Event planning','Wedding planning','Catering','Event decoration','DJ services','Sound hire'],
-'Photography and videography':['Photography','Wedding photography','Videography','Video editing','Product photography'],
-'Health and wellness':['Personal wellness coaching','Nutrition consulting','Counseling','Physiotherapy'],
-'Sports and fitness':['Personal training','Fitness coaching','Sports coaching','Yoga instruction'],
-'Beauty and personal care':['Hairdressing','Barber services','Makeup artistry','Nail services','Beauty therapy'],
-'Transport and logistics':['Delivery services','Courier services','Moving services','Furniture transport','Freight transport'],
-'Automotive services':['Car repairs','Auto electrical','Car wash','Vehicle diagnostics','Panel beating','Mobile mechanic'],
-'Legal and property services':['Legal consulting','Property management','Real estate services','Conveyancing','Property valuation'],
-'Agriculture and farming':['Farming services','Agricultural consulting','Livestock services','Crop spraying'],
-'Pet services':['Pet grooming','Pet sitting','Dog walking','Pet training']
-};
-const all=Object.entries(catalog).flatMap(([group,names])=>names.map(name=>({name,group})));
-const normalize=s=>s.trim().replace(/\s+/g,' ').slice(0,80);
-let selected=[];try{const saved=JSON.parse(localStorage.getItem('mushapros_pro_draft')||'{}');if(saved.services){const v=JSON.parse(saved.services);if(Array.isArray(v))selected=v.filter(x=>typeof x==='string').map(normalize).filter(Boolean).slice(0,30)}else if(saved.category)selected=[saved.category]}catch{}
-const groupFor=s=>all.find(x=>x.name.toLowerCase()===s.toLowerCase())?.group||'Other services';
-function render(){chips.replaceChildren();selected.forEach((name,i)=>{const pill=document.createElement('span');pill.className='service-chip';pill.append(document.createTextNode(name));const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.setAttribute('aria-label','Remove '+name);remove.onclick=()=>{selected.splice(i,1);render()};pill.append(remove);chips.append(pill)});value.value=JSON.stringify(selected);category.value=selected.length?groupFor(selected[0]):'';count.textContent=selected.length+' service'+(selected.length===1?'':'s')+' selected (maximum 30)';try{const draft=JSON.parse(localStorage.getItem('mushapros_pro_draft')||'{}');draft.services=value.value;draft.category=category.value;localStorage.setItem('mushapros_pro_draft',JSON.stringify(draft))}catch{}}
-function add(name){name=normalize(name);if(!name)return;if(selected.length>=30){count.textContent='Maximum 30 services. Remove one before adding more.';return}if(selected.some(x=>x.toLowerCase()===name.toLowerCase())){field.value='';suggestions.hidden=true;return}selected.push(name);field.value='';suggestions.hidden=true;render();field.focus()}
-function search(){const q=normalize(field.value).toLowerCase();suggestions.replaceChildren();if(!q){suggestions.hidden=true;return}const matches=all.filter(x=>x.name.toLowerCase().includes(q)&&!selected.some(s=>s.toLowerCase()===x.name.toLowerCase())).slice(0,8);matches.forEach(x=>{const b=document.createElement('button');b.type='button';b.setAttribute('role','option');b.textContent=x.name+' · '+x.group;b.onclick=()=>add(x.name);suggestions.append(b)});suggestions.hidden=!matches.length}
+const field=document.getElementById('serviceSearch'),addButton=document.getElementById('serviceAdd'),suggestions=document.getElementById('serviceSuggestions'),chips=document.getElementById('serviceChips'),count=document.getElementById('serviceCount'),value=document.getElementById('servicesValue'),category=document.getElementById('categoryValue');if(!field)return;
+// Professional occupations, not customer job descriptions. Aliases match job-specific searches to their trade.
+const professions=[
+['Plumber','Plumbing and drainage','plumbing|plumbers|bathroom plumbing|bathroom fixing|drain unblocking|blocked drain cleaning|geyser installation|leak detection|sewer repairs|pipe repairs|drain jetting|cctv drain inspection'],
+['Building contractor','Construction and renovations','general contracting|contractor|contract construction|building construction|house construction|commercial construction|home renovations|building contractor'],
+['Renovation contractor','Construction and renovations','renovations|bathroom renovation|kitchen renovation|home extensions|remodeling|remodelling'],
+['Bricklayer','Construction and renovations','bricklaying|masonry|brick work|brickwork'],
+['Plasterer','Construction and renovations','plastering|rendering'],
+['Painter','Construction and renovations','painting|house painting|interior painting|exterior painting'],
+['Tiler','Construction and renovations','tiling|floor tiling|wall tiling'],
+['Roofer','Construction and renovations','roofing|roof repairs'],
+['Carpenter','Construction and renovations','carpentry|joinery'],
+['Architect','Construction and renovations','architectural design|building plans|house plans'],
+['Civil engineer','Construction and renovations','civil engineering'],
+['Quantity surveyor','Construction and renovations','quantity surveying'],
+['Construction project manager','Construction and renovations','project management|construction management'],
+['Waterproofing contractor','Construction and renovations','waterproofing|damp proofing'],
+['Electrician','Electrical and solar','electrical installation|electrical repairs|electrical inspections|house wiring|auto electrician excluded'],
+['Solar installer','Electrical and solar','solar installation|solar geysers|inverter installation|battery installation'],
+['Generator technician','Electrical and solar','generator installation|generator repairs'],
+['Handyman','Home maintenance and repairs','handyman services|general maintenance|home repairs'],
+['Appliance repair technician','Home maintenance and repairs','appliance repairs|washing machine repairs|refrigerator repairs'],
+['HVAC technician','Home maintenance and repairs','air conditioning repairs|aircon installation|heating ventilation'],
+['Welder','Home maintenance and repairs','welding|metal fabrication'],
+['Paving contractor','Home maintenance and repairs','paving'],
+['Glazier','Home maintenance and repairs','glazing|glass repairs|window glazing'],
+['Cleaner','Cleaning and pest control','house cleaning|office cleaning|deep cleaning|carpet cleaning|window cleaning'],
+['Domestic worker','Cleaning and pest control','maid services|maid|housekeeper|housekeeping'],
+['Laundry professional','Cleaning and pest control','laundry services|ironing'],
+['Pest control technician','Cleaning and pest control','pest control|fumigation'],
+['Gardener','Gardening and landscaping','gardening|lawn mowing|garden maintenance'],
+['Landscaper','Gardening and landscaping','landscaping|garden design'],
+['Tree surgeon','Gardening and landscaping','tree cutting|arborist|tree removal'],
+['Irrigation technician','Gardening and landscaping','irrigation installation|sprinkler installation'],
+['Security installer','Security and surveillance','cctv installation|alarm systems|access control|electric fencing'],
+['Security guard','Security and surveillance','security guarding|guarding'],
+['Tutor','Tutoring and education','private tutoring|mathematics tutoring|english tutoring|exam preparation|computer lessons'],
+['Language teacher','Tutoring and education','language lessons|language tutoring'],
+['Web developer','IT and software development','web development|website development|wordpress development|e-commerce website development|frontend development|front end developer'],
+['Web designer','IT and software development','website design|web design'],
+['Mobile app developer','IT and software development','mobile app development|android development|ios development'],
+['Software developer','IT and software development','software engineering|software development|backend development|back end development'],
+['IT support technician','IT and software development','it support|computer repairs|helpdesk'],
+['Network engineer','IT and software development','network installation|networking|network engineer'],
+['Cybersecurity specialist','IT and software development','cybersecurity|cyber security|information security'],
+['Database administrator','IT and software development','database administration|database management'],
+['UI/UX designer','IT and software development','ui/ux design|user experience design|interface design'],
+['Accountant','Business and accounting','accounting|tax consulting|tax accountant'],
+['Bookkeeper','Business and accounting','bookkeeping'],
+['Business consultant','Business and accounting','business consulting|business registration'],
+['Virtual assistant','Business and accounting','virtual assistance|administrative assistant'],
+['Graphic designer','Marketing and design','graphic design|logo design|branding'],
+['Digital marketer','Marketing and design','digital marketing|advertising|online marketing'],
+['Social media manager','Marketing and design','social media management'],
+['SEO specialist','Marketing and design','seo services|search engine optimization|search engine optimisation'],
+['Content writer','Marketing and design','content writing|copywriting'],
+['Event planner','Events and weddings','event planning|wedding planning'],
+['Caterer','Events and weddings','catering'],
+['Event decorator','Events and weddings','event decoration'],
+['DJ','Events and weddings','dj services'],
+['Sound technician','Events and weddings','sound hire|audio engineering'],
+['Photographer','Photography and videography','photography|wedding photography|product photography'],
+['Videographer','Photography and videography','videography|video editing|filmmaking'],
+['Wellness coach','Health and wellness','personal wellness coaching|wellness coaching'],
+['Nutrition consultant','Health and wellness','nutrition consulting'],
+['Counselor','Health and wellness','counseling|counselling'],
+['Physiotherapist','Health and wellness','physiotherapy'],
+['Personal trainer','Sports and fitness','personal training|fitness coaching'],
+['Sports coach','Sports and fitness','sports coaching'],
+['Yoga instructor','Sports and fitness','yoga instruction'],
+['Hairdresser','Beauty and personal care','hairdressing|hair styling'],
+['Barber','Beauty and personal care','barber services|barbering'],
+['Makeup artist','Beauty and personal care','makeup artistry'],
+['Nail technician','Beauty and personal care','nail services|manicure'],
+['Beauty therapist','Beauty and personal care','beauty therapy'],
+['Courier','Transport and logistics','delivery services|courier services'],
+['Moving contractor','Transport and logistics','moving services|furniture transport'],
+['Freight transporter','Transport and logistics','freight transport|trucking'],
+['Mechanic','Automotive services','car repairs|vehicle diagnostics|mobile mechanic'],
+['Auto electrician','Automotive services','auto electrical|vehicle wiring'],
+['Car detailer','Automotive services','car wash|car detailing'],
+['Panel beater','Automotive services','panel beating'],
+['Lawyer','Legal and property services','legal consulting|legal services|attorney'],
+['Property manager','Legal and property services','property management'],
+['Real estate agent','Legal and property services','real estate services|estate agent'],
+['Conveyancer','Legal and property services','conveyancing'],
+['Property valuer','Legal and property services','property valuation'],
+['Farmer','Agriculture and farming','farming services|crop farming'],
+['Agricultural consultant','Agriculture and farming','agricultural consulting'],
+['Livestock specialist','Agriculture and farming','livestock services'],
+['Crop protection technician','Agriculture and farming','crop spraying'],
+['Pet groomer','Pet services','pet grooming'],
+['Pet sitter','Pet services','pet sitting|dog walking'],
+['Dog trainer','Pet services','pet training|dog training']
+].map(([name,group,aliases])=>({name,group,aliases:aliases.split('|')}));
+const norm=s=>String(s||'').trim().toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim().replace(/\s+/g,' ');
+const clean=s=>String(s||'').trim().replace(/\s+/g,' ').slice(0,80);
+const aliasMap=new Map();for(const p of professions)for(const a of [p.name,...p.aliases]){const k=norm(a);if(k&&!aliasMap.has(k))aliasMap.set(k,p)}
+const distance=(a,b)=>{if(Math.abs(a.length-b.length)>3)return 99;let prev=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){const cur=[i];for(let j=1;j<=b.length;j++)cur[j]=Math.min(cur[j-1]+1,prev[j]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));prev=cur}return prev[b.length]};
+const match=s=>{const q=norm(s);if(!q)return null;if(aliasMap.has(q))return aliasMap.get(q);let best=null,bestScore=99;for(const [a,p] of aliasMap){if(Math.abs(q.length-a.length)>2)continue;const d=distance(q,a);if(d<bestScore){bestScore=d;best=p}}return bestScore<=(q.length>=8?2:1)?best:null};
+let selected=[];try{const draft=JSON.parse(localStorage.getItem('mushapros_pro_draft')||'{}');const prior=draft.services?JSON.parse(draft.services):(draft.category?[draft.category]:[]);if(Array.isArray(prior))for(const raw of prior){if(typeof raw!=='string')continue;const p=match(raw);const name=p?.name||clean(raw);if(name&&!selected.some(x=>norm(x)===norm(name)))selected.push(name)}}catch{}
+selected=selected.slice(0,30);
+const groupFor=name=>match(name)?.group||'Other professions';
+function render(){chips.replaceChildren();selected.forEach((name,i)=>{const pill=document.createElement('span');pill.className='service-chip';pill.append(document.createTextNode(name));const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.setAttribute('aria-label','Remove '+name);remove.onclick=()=>{selected.splice(i,1);render()};pill.append(remove);chips.append(pill)});value.value=JSON.stringify(selected);category.value=selected.length?groupFor(selected[0]):'';count.textContent=selected.length+' profession'+(selected.length===1?'':'s')+' selected (maximum 30)';try{const draft=JSON.parse(localStorage.getItem('mushapros_pro_draft')||'{}');draft.services=value.value;draft.category=category.value;localStorage.setItem('mushapros_pro_draft',JSON.stringify(draft))}catch{}}
+function add(raw){const input=clean(raw);if(!input)return;const p=match(input);const name=p?.name||input;if(selected.some(s=>norm(s)===norm(name))){count.textContent=name+' is already selected.';field.value='';suggestions.hidden=true;return}if(selected.length>=30){count.textContent='Maximum 30 professions. Remove one before adding another.';return}selected.push(name);field.value='';suggestions.hidden=true;render();field.focus()}
+function search(){const q=norm(field.value);suggestions.replaceChildren();if(!q){suggestions.hidden=true;return}const results=professions.map(p=>{const names=[p.name,...p.aliases].map(norm);let score=99;for(const a of names){if(a===q)score=Math.min(score,0);else if(a.startsWith(q))score=Math.min(score,1);else if(a.includes(q))score=Math.min(score,2);else if(q.length>=4&&distance(q,a)<=2)score=Math.min(score,3)}return {p,score}}).filter(x=>x.score<99&&!selected.some(s=>norm(s)===norm(x.p.name))).sort((a,b)=>a.score-b.score||a.p.name.localeCompare(b.p.name)).slice(0,8);for(const {p} of results){const b=document.createElement('button');b.type='button';b.setAttribute('role','option');b.textContent=p.name+' · '+p.group;b.onclick=()=>add(p.name);suggestions.append(b)}suggestions.hidden=!results.length}
 field.addEventListener('input',search);field.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();add(field.value)}if(e.key==='Escape')suggestions.hidden=true});addButton.onclick=()=>add(field.value);document.addEventListener('click',e=>{if(!e.target.closest('#servicesStep'))suggestions.hidden=true});render();
 })();
