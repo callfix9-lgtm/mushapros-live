@@ -54,4 +54,22 @@ begin
   if not exists(select from public.jobs where id=job and status='completed') then raise exception 'Completion missing'; end if;
   reset role;
 end $$;
+do $$
+declare account uuid:=gen_random_uuid(); app uuid:=gen_random_uuid();
+  payload jsonb:='{"business_name":"QA rollback","services":["Plumber"],"city":"Harare","about":"Approval flow verification"}';
+begin
+  insert into auth.users(id,email_confirmed_at,is_anonymous) values(account,now(),false);
+  perform set_config('request.jwt.claim.sub',account::text,true);
+  set local role authenticated;
+  perform public.submit_business_application(app,payload);
+  perform public.submit_business_application(app,payload);
+  if (select count(*) from public.professionals where id=app and status='pending')<>1
+    or (select count(*) from public.business_applications where professional_id=app and services=array['Plumber'])<>1
+    or (select balance from public.credit_wallets where professional_id=app)<>6
+    then raise exception 'Business application verification failed'; end if;
+  perform set_config('request.jwt.claim.sub',gen_random_uuid()::text,true);
+  if exists(select from public.business_applications where professional_id=app)
+    then raise exception 'Application visible outside the owner account'; end if;
+  reset role;
+end $$;
 rollback;

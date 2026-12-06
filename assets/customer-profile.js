@@ -3,7 +3,7 @@ window.MushaProfile = {
   avatar(user) {
     const link = document.createElement('a');
     link.className = 'account-avatar';
-    link.href = '/account/?role=customer';
+    link.href = '/account/?role=customer&view=settings';
     link.textContent = Array.from(user.email || '?')[0].toLocaleUpperCase();
     link.setAttribute('aria-label','Account settings for '+user.email);
     link.title = user.email+' · Account settings';

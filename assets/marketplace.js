@@ -7,7 +7,8 @@ window.MushaMarket = (() => {
   }
   function field(form,label,input) {
     const wrapper=element('label',label);
-    wrapper.append(input);form.append(wrapper);input.required=true;
+    input.id='market-field-'+crypto.randomUUID();
+    wrapper.htmlFor=input.id;form.append(wrapper,input);input.required=true;
     return input;
   }
   function select(items) {
