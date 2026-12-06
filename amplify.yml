@@ -1,0 +1,10 @@
+version: 1
+frontend:
+  phases:
+    build:
+      commands:
+        - node scripts/normalize-navigation.cjs
+  artifacts:
+    baseDirectory: .
+    files:
+      - '**/*'

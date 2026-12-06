@@ -4,8 +4,24 @@
 <meta name="robots" content="noindex,nofollow"><title>Request a service | MushaPros</title>
 <link rel="stylesheet" href="/assets/style.css">
 <link rel="stylesheet" href="/assets/workspace-loading.css">
-</head><body><header><a class="brand" href="/">MushaPros</a>
-<nav aria-label="Marketplace"><a href="/services/">Services</a><a href="/dashboard/customer/">My requests</a></nav></header>
+<script defer src="/assets/home-navigation.js"></script></head><body><header class="home-header">
+  <a class="home-brand" href="/" aria-label="MushaPros home">
+    <img src="/assets/logo.webp" width="38" height="38" alt="">
+    <span>MushaPros</span>
+  </a>
+  <nav class="home-navigation" id="home-navigation" aria-label="Marketplace">
+    <a href="/services/">Services</a>
+    <a href="/locations/">Locations</a>
+    <a href="/pricing/">Pricing</a>
+    <a href="/pro/">Join as a Pro</a>
+    <a href="/dashboard/customer/">My requests</a>
+    <a href="/account/">Log in / Sign up</a>
+  </nav>
+  <a class="home-request" href="/request/">Find a Pro</a>
+  <button type="button" class="home-menu-toggle" aria-expanded="false" aria-controls="home-navigation" hidden>
+    <span class="home-menu-icon" aria-hidden="true"></span><span>Menu</span>
+  </button>
+</header>
 <main class="request-page">
 <div class="workspace-loading workspace-loading--inline" id="requestLoading" role="status">
 <div class="workspace-loading-mark"><img src="/assets/logo.webp" width="60" height="60" alt=""></div>

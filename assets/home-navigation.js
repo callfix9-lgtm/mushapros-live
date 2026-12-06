@@ -1,8 +1,10 @@
 (() => {
   'use strict';
   const header=document.querySelector('.home-header');
+  if(!header)return;
   const toggle=header.querySelector('.home-menu-toggle');
   const navigation=header.querySelector('.home-navigation');
+  if(!toggle||!navigation)return;
   const compact=matchMedia('(max-width:790px)');
   function setExpanded(expanded) {
     toggle.setAttribute('aria-expanded',String(expanded));
