@@ -18,7 +18,7 @@ if(user.user_metadata?.account_type==='pro'){location.replace('/dashboard/pro/')
 email.textContent=user.email||'My account';
 const [pr,jr,nr]=await Promise.all([
 db.from('profiles').select('full_name,phone').eq('id',user.id).maybeSingle(),
-db.from('jobs').select('id,title,status,created_at').eq('customer_id',user.id).order('created_at',{ascending:false}).limit(30),
+db.from('jobs').select('id,title,status,created_at,service_slug,town_slug').eq('customer_id',user.id).order('created_at',{ascending:false}).limit(30),
 db.from('notifications').select('title,body,created_at').eq('recipient_id',user.id).order('created_at',{ascending:false}).limit(8)
 ]);
 const name=(pr.data?.full_name||'').trim().split(' ')[0],jobs=jr.data||[],notifications=nr.data||[];
@@ -28,25 +28,25 @@ const brand=link('','/','sidebar-brand');const logo=make('img','brand-logo');log
 const nav=make('nav','sidebar-nav');
 [['⌂','Overview','#overview'],['▤','My requests','#requests'],['✦','Explore services','/services/'],['＋','Find a Pro','/request/'],['♧','Notifications','#notifications'],['↗','Marketplace','/']].forEach(([ico,label,href],i)=>{const a=link(ico+'   '+label,href,i===0?'active':'');nav.append(a)});
 const signout=make('button','sidebar-logout','↪   Sign out');signout.type='button';signout.onclick=()=>logout.click();add(side,nav,make('div','sidebar-foot','Find Pros. Compare Quotes. Get It Done.'),signout);
-const top=make('div','customer-top');add(top,make('div','breadcrumb','CUSTOMER SPACE  /  OVERVIEW'),make('div','top-user',user.email||'Your account'));content.append(top);
+const top=make('div','customer-top');add(top,make('div','breadcrumb','CUSTOMER SPACE  /  OVERVIEW'),MushaProfile.avatar(user));content.append(top);
 const hero=make('section','customer-hero');hero.id='overview';
-const heroText=make('div');add(heroText,make('span','eyebrow','YOUR MUSHA PROS DASHBOARD'),make('h1',null,'Welcome'+(name?', '+name:'')+' 👋'),make('p',null,'Explore local services and track your account updates. New request submission is still in beta preview.'));
-const buttons=make('div','hero-actions');add(buttons,link('＋  Preview request form','/request/','action primary'),link('Explore services','/services/','action light'));heroText.append(buttons);
+const heroText=make('div');add(heroText,make('h1',null,'Welcome'+(name?', '+name:'')),make('p',null,'Request a service, compare quotations and track your jobs.'));
+const buttons=make('div','hero-actions');add(buttons,link('＋  Request a service','/request/','action primary'),link('Explore services','/services/','action light'));heroText.append(buttons);
 const illustration=make('div','hero-art');illustration.setAttribute('aria-hidden','true');add(illustration,make('span','art-circle','✦'),make('span','art-card art-one','✓  Find a professional'),make('span','art-card art-two','▤  Compare quotes'));add(hero,heroText,illustration);content.append(hero);
 const metrics=make('div','metric-grid');const open=jobs.filter(j=>!['completed','cancelled','closed'].includes((j.status||'').toLowerCase())).length;
-[['My requests',jobs.length,'Total service requests','▤'],['In progress',open,'Requests not yet closed','◷'],['Notifications',notifications.length,'Recent account updates','♧'],['Account status','Verified','Your email is confirmed','✓']].forEach(([label,value,sub,ico])=>{const card=make('article','metric');add(card,make('div','metric-head',label),make('span','metric-icon',ico),make('strong',null,value),make('small',null,sub));metrics.append(card)});content.append(metrics);
+[['Recent requests',jr.error?'—':jobs.length,'Latest 30 requests','▤'],['In progress',jr.error?'—':open,'Among recent requests','◷'],['Notifications',nr.error?'—':notifications.length,'Recent account updates','♧'],['Account status','Verified','Your email is confirmed','✓']].forEach(([label,value,sub,ico])=>{const card=make('article','metric');add(card,make('div','metric-head',label),make('span','metric-icon',ico),make('strong',null,value),make('small',null,sub));metrics.append(card)});content.append(metrics);
 const columns=make('div','content-grid'),requests=panel('Recent requests','Track the work you have asked professionals to quote on.');requests.id='requests';
 if(jr.error)requests.append(make('p','error-text','Unable to load requests: '+jr.error.message));
-else if(!jobs.length){const empty=make('div','empty');add(empty,make('div','empty-icon','▤'),make('h3',null,'No requests yet'),make('p',null,'The request form is currently a preview. No live request will be submitted yet.'),link('Preview request form','/request/','action primary'));requests.append(empty)}
-else{const list=make('div','request-list');jobs.slice(0,8).forEach(j=>{const row=make('article','request-row'),info=make('div');add(info,make('strong',null,j.title||'Service request'),make('small',null,date(j.created_at)));add(row,info,make('span','status-pill',pretty(j.status)));list.append(row)});requests.append(list,link('Preview request form','/request/','action subtle'))}
+else if(!jobs.length){const empty=make('div','empty');add(empty,make('div','empty-icon','▤'),make('h3',null,'No requests yet'),make('p',null,'Tell us what you need to receive quotations from matching professionals.'),link('Request a service','/request/','action primary'));requests.append(empty)}
+else{const list=make('div','request-list');jobs.forEach(j=>{const row=make('article','request-row'),info=make('div');row.dataset.job=j.id;add(info,make('strong',null,j.title||'Service request'),make('small',null,date(j.created_at)));add(row,info,make('span','status-pill',pretty(j.status)));const again=link('Request again','/request/?'+new URLSearchParams({service:j.service_slug||j.title,location:j.town_slug||''}),'repeat-request');row.append(again);list.append(row)});requests.append(list,link('Request a service','/request/','action subtle'))}
 const right=make('div','right-column'),quick=panel('Quick actions','Everything you need, one click away.');
-[['＋','Preview request form','/request/'],['✦','Browse all services','/services/'],['↗','Visit marketplace','/']].forEach(([ico,title,href])=>{const a=link(ico+'   '+title+'   →',href,'quick-link');quick.append(a)});
+[['＋','Request a service','/request/'],['✦','Browse all services','/services/'],['⚙','Account settings','/account/?role=customer']].forEach(([ico,title,href])=>{const a=link(ico+'   '+title+'   →',href,'quick-link');quick.append(a)});
 const notes=panel('Notifications','Your latest platform updates.');notes.id='notifications';
 if(nr.error)notes.append(make('p','error-text','Notifications unavailable.'));
 else if(!notifications.length)notes.append(make('p','muted','You’re all caught up. New updates will appear here.'));
 else notifications.slice(0,5).forEach(n=>{const item=make('div','notification-item');add(item,make('strong',null,n.title||'Update'),make('p',null,n.body||''),make('small',null,date(n.created_at)));notes.append(item)});
 right.append(quick,notes);columns.append(requests,right);content.append(columns);
 const footer=make('div','customer-footer','MushaPros · Built for Zimbabwe · Your everyday services marketplace');content.append(footer);
-shell.append(side,content);root.append(shell);
+shell.append(side,content);root.append(shell);await MushaMarket.customer(requests,db,jobs);
 }catch(e){status.hidden=false;status.textContent='Unable to load dashboard: '+(e.message||'Please refresh.')}}load();
 })();

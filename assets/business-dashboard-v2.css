@@ -7,3 +7,5 @@
 @media(hover:hover) and (pointer:fine){.business-stat:hover{transform:translateY(-2px)}}
 .business-stat{transition:transform 180ms var(--mp-ease-out),box-shadow 180ms var(--mp-ease-out)}
 @media(prefers-reduced-motion:reduce){.business-stat{transform:none!important;transition:box-shadow 160ms ease!important}}
+
+.wallet-overview {display:block;color:inherit;text-decoration:none}.wallet-overview article{height:100%}

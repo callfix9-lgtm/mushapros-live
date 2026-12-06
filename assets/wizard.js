@@ -1,16 +1,114 @@
-const $=id=>document.getElementById(id),params=new URLSearchParams(location.search),raw=params.get('service')||'',data={service:services.find(s=>s.slug===raw)?.name||raw.replaceAll('-',' '),area:params.get('location')||''};let i=0;
-const templates={
-'Construction and renovations':[['project','What stage is your project at?',['Planning','Ready to start','Already underway','Not sure']],['size','What is the approximate project size?']],
-'Plumbing and drainage':[['fixture','Which area or fixture is affected?',['Kitchen','Bathroom','Outside','Multiple areas','Other / not sure']],['severity','What is happening?',['Water leaking or flooding','Blocked or not draining','No water / low pressure','Installation or maintenance','Other / not sure']]],
-'Electrical and solar':[['jobtype','What type of work is needed?',['Repair','New installation','Maintenance','Not sure']],['equipment','What equipment or electrical points are involved?']],
-'Cleaning and pest control':[['size','How many rooms or what area needs attention?'],['frequency','How often do you need the service?',['Once','Weekly','Monthly','Other']]],
-'Tutoring and education':[['level','What is the education level?',['Primary','Secondary / O-Level','A-Level','University','Adult / other']],['frequency','How often do you need lessons?',['Once','Weekly','Several times a week','Not sure']]],
-'Transport and logistics':[['destination','What is the destination address?'],['load','What needs to be transported?']],
-'Automotive services':[['vehicle','What is the vehicle make, model and year?'],['drive','Can the vehicle be driven?',['Yes','No','Not sure']]],
-'Events and weddings':[['guests','Approximately how many guests?'],['venue','Where is the event venue?']],
-'Photography and videography':[['deliverables','What photos or videos do you need?'],['duration','How long is the session?']],
-'IT and software development':[['deliverables','What features or deliverables do you need?'],['existing','Is this a new or existing system?',['New','Existing','Not sure']]]};
-function selected(){return services.find(s=>s.name.toLowerCase()===String(data.service).toLowerCase())}function steps(){let s=selected();return [['name','What is your full name?'],['service','What can we help you with?'],...(s&&modes27[s.slug]==='both'?[['mode','How would you prefer to work?',['In person','Remote','Either is fine']]]:[]),...(templates[s?.category]||[['scope','What is the size or scope of the work?']]),['description','Tell us about your requirements'],['area','Which town or city are you in?'],['address','What is your full address?'],['urgency','How urgent is your request?',['Emergency / immediately','Today','Within 7 days','Within 30 days','Flexible']],['timing','When would you prefer the service?'],['budget','What is your estimated budget?'],['files','Would you like to add pictures or documents?',null,true],['extra','Anything else we should know?',null,true],['phone','What is your phone number?'],['contact','Is this also your WhatsApp number?',['Yes, calls and WhatsApp','Different WhatsApp number','Calls only']],...(data.contact==='Different WhatsApp number'?[['whatsapp','What is your WhatsApp number?']]:[]),['email','What is your email address?'],['consent','Review and agree to continue']];}
-function button(t,fn){let b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=t;b.onclick=fn;return b}function map(lat,lon){let m=document.createElement('iframe');m.title='Approximate area on OpenStreetMap';m.src=`https://www.openstreetmap.org/export/embed.html?bbox=${lon-.19},${lat-.18},${lon+.19},${lat+.18}`;return m}function show(){let ss=steps(),[k,q,opts,optional]=ss[i];$('counter').textContent=`Step ${i+1} of ${ss.length}`;$('progress25').style.width=((i+1)/ss.length*100)+'%';$('question25').textContent=q;let f=$('field25');f.replaceChildren();$('error').textContent='';let el=document.createElement(opts?'select':k==='description'||k==='extra'?'textarea':'input');el.id='answer';el.setAttribute('aria-label',q);if(opts){el.add(new Option('Choose an answer',''));opts.forEach(x=>el.add(new Option(x,x)))}else el.type=k==='email'?'email':k==='phone'?'tel':k==='files'?'file':k==='consent'?'checkbox':'text';if(k==='files'){el.multiple=true;el.accept='image/*,.pdf,.doc,.docx';}else if(k==='consent'){el.checked=!!data.consent;let p=document.createElement('p');p.textContent='I agree to the preview terms and privacy settings: my exact address and contact details are private; professionals see an approximate area. No live request or payment is made in this preview.';f.append(p)}else el.value=data[k]||'';el.placeholder=k==='phone'?'+263 or +27':k==='budget'?'Amount and currency, e.g. USD 50':k==='address'?'Street, house number, suburb':k==='area'?'Town or city':'';f.append(el);enhance29(k,el,opts,f);if(k==='service')attachSearch(el);if(k==='area')area29(el,f);if(k==='address'){let p=places.find(p=>data.area?.toLowerCase()===p.name.toLowerCase()||data.area?.toLowerCase()===(p.name+', '+p.province).toLowerCase());if(p&&Number.isFinite(p.latitude)){f.append(map(p.latitude,p.longitude));data.publicArea={name:p.name,lat:p.latitude,lon:p.longitude}}else delete data.publicArea;f.append(button('Use my live location',()=>navigator.geolocation?.getCurrentPosition(pos=>{data.coords=[pos.coords.latitude,pos.coords.longitude];$('error').textContent='Location captured privately. Please also enter your street address.'},()=>$('error').textContent='Location unavailable. Enter your address manually.')))}$('back25').disabled=i===0;$('next25').textContent=k==='consent'?'Continue to verification →':optional?'Continue / skip →':'Continue →';}
-function save(validate){let [k,q,opts,optional]=steps()[i],el=$('answer'),v=k==='consent'?el.checked:k==='files'?[...el.files].map(f=>f.name):el.value.trim();if(k==='phone'||k==='whatsapp')v=normalize29(v,document.getElementById('country29')?.value||'+263');if(validate){let error=!optional&&!v?'Please complete this question.':(k==='phone'||k==='whatsapp')&&!/^(?:\+27[1-8]\d{8}|\+263(?:7\d{8}|[2-6]\d{7,9}))$/.test(v.replace(/[ ()-]/g,''))?'Enter a valid +263 or +27 number.':k==='email'&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)?'Enter a valid email.':k==='budget'&&!/^(?:USD|ZAR|US\$|R|\$)\s*\d+(?:\.\d{1,2})?$/i.test(v)?'Enter an amount and currency, e.g. USD 50 or ZAR 500.':'';if(error){$('error').textContent=error;return false}}data[k]=v;return true}
-$('back25').onclick=()=>{if(i){save(false);i--;show()}};$('next25').onclick=()=>{if(!save(true))return;if(i<steps().length-1){i++;show();return}let publicLead={service:data.service,area:data.publicArea||{name:data.area},initial:data.name.trim()[0].toUpperCase(),urgency:data.urgency,budget:data.budget};try{sessionStorage.setItem('mp27-preview',JSON.stringify(publicLead))}catch{}$('counter').textContent='Verification preview';$('question25').textContent='Almost there, '+data.name.split(' ')[0]+'!';$('field25').replaceChildren();let p=document.createElement('p');p.textContent='Your '+data.service+' request is ready for email verification. No email has been sent and no job has been submitted.';$('field25').append(p);let a=document.createElement('a');a.href='../pro/lead-preview.html';a.textContent='View approximate professional lead preview →';$('field25').append(a);let d=document.createElement('a');d.href='../customer/index.html';d.className='secondary';d.textContent='Open customer dashboard preview →';$('field25').append(document.createElement('p'),d);$('next25').hidden=true;$('back25').hidden=true};show();
+(async () => {
+  'use strict';
+  const get = id => document.getElementById(id);
+  const field = get('field'), question = get('question'), next = get('next'), back = get('back');
+  const link = (label, href) => Object.assign(document.createElement('a'), {textContent: label, href, className: 'btn'});
+  const params = new URLSearchParams(location.search);
+  const lookup = (items, value) => items.find(item => [item.name, item.slug].some(s => s.toLowerCase() === (value || '').toLowerCase()));
+  const townLabel = p => p.name + ', ' + p.province + ' (' + p.district + ')';
+  try {
+    const db = window.supabase.createClient('https://yezxymvgvxcvmmerizww.supabase.co','sb_publishable_11CD3pYf352MwkM5nxhCTw_Cp9kw10V');
+    const {data: {user}, error} = await db.auth.getUser();
+    if (!user) {
+      if (error && error.name !== 'AuthSessionMissingError') throw error;
+      question.textContent = 'Sign in to request a service';
+      field.textContent = 'Use your verified customer account to track requests and compare quotations. ';
+      sessionStorage.setItem('mp-request-return', location.pathname + location.search);
+      field.append(link('Continue to your account','/account/?role=customer&view=login'));
+      return;
+    }
+    if (!user.email_confirmed_at || user.user_metadata?.account_type === 'pro') {
+      question.textContent = 'Use a verified customer account';
+      field.append(link('Open account settings','/account/'));
+      return;
+    }
+    await MushaProfile.mount(get('savedContact'),db,user);
+    const key = 'mp-request-draft-' + user.id;
+    let draft = {id: crypto.randomUUID(), service: lookup(services,params.get('service'))?.slug, town: lookup(places,params.get('location'))?.slug};
+    try { const prior = JSON.parse(sessionStorage.getItem(key)); if (prior?.id) draft = prior; } catch {}
+    const persist = () => {try {sessionStorage.setItem(key, JSON.stringify(draft));} catch {}};
+    let index = 0, busy = false;
+    const service = () => services.find(s => s.slug === draft.service);
+    const remote = () => modes27[draft.service] === 'both' && draft.mode === 'remote';
+    const steps = () => [
+      ['service','What service do you need?'],
+      ...(modes27[draft.service] === 'both' ? [['mode','Where should the work happen?']] : []),
+      ...(remote() ? [] : [['town','Which town is the work in?']]),
+      ['description','What needs to be done?'], ['urgency','When do you need help?'],
+      ['budget','What is your budget in US dollars?'], ['review','Review your request']
+    ];
+    function render(focus = true) {
+      const items = steps(), [name,title] = items[index];
+      get('step').textContent = 'Service request · Step ' + (index+1) + ' of ' + items.length;
+      Object.assign(get('progress'),{hidden:false,max:items.length,value:index+1});
+      question.textContent = title;
+      field.replaceChildren(); get('error').textContent = '';
+      back.hidden = !index; next.hidden = false;
+      next.textContent = name === 'review' ? 'Submit free request' : 'Continue';
+      if (name === 'review') {
+        const list = document.createElement('dl');
+        for (const [label,value] of [['Service',service()?.name],['Location',remote()?'Remote':townLabel(places.find(p=>p.slug===draft.town))],['Details',draft.description],['Timing',draft.urgency],['Budget','US$'+draft.budget]]) {
+          list.append(Object.assign(document.createElement('dt'),{textContent:label}),Object.assign(document.createElement('dd'),{textContent:value}));
+        }
+        field.append(list,'Matching approved professionals can read your request. Please leave out personal contact information.');
+      } else {
+        const choices = name==='mode' ? [['local','In person'],['remote','Remote']] : name==='urgency' ? ['Today','This week','Flexible'].map(v=>[v,v]) : null;
+        const input = document.createElement(choices?'select':name==='description'?'textarea':'input');
+        input.id='answer'; input.setAttribute('aria-labelledby','question'); input.required=true;
+        if (choices) { input.add(new Option('Choose an option','')); choices.forEach(([value,label])=>input.add(new Option(label,value))); }
+        if (name==='budget') {input.type='number';input.min='0.01';input.max='9999999999.99';input.step='0.01';}
+        if (name==='description') {input.minLength=5;input.maxLength=2000;input.rows=4;input.placeholder='Describe the work. Leave out your address, phone number and email.';}
+        input.value=draft[name]||''; field.append(input);
+        if (name==='service'||name==='town') {
+          const list=document.createElement('datalist');list.id='catalog-options';input.setAttribute('list',list.id);
+          const entries=name==='service'?services:places;
+          const label=name==='service'?s=>s.name:townLabel;
+          const prior=entries.find(s=>s.slug===draft[name]);input.value=prior?label(prior):'';
+          for(const entry of entries) list.append(new Option(label(entry)));
+          field.append(list);
+        }
+      }
+      if(focus) question.focus();
+    }
+    back.onclick=()=>{if(!busy && index){index--;render();}};
+    function finish() {
+      try {sessionStorage.removeItem(key);} catch {}
+      question.textContent='Request submitted';get('step').textContent='Confirmation';get('progress').hidden=true;
+      field.replaceChildren('You can track this request and compare quotations in your dashboard. ',link('View my requests','/dashboard/customer/#requests'));
+      back.hidden=true;next.hidden=true;question.focus();
+    }
+    get('requestForm').onsubmit=async event=>{
+      event.preventDefault();if(busy)return;
+      const [name]=steps()[index];
+      if(name!=='review'){
+        let value=get('answer').value.trim();
+        if(name==='service'||name==='town'){
+          const entry=name==='service'?lookup(services,value):places.find(p=>townLabel(p)===value)||lookup(places,value);
+          if(!entry){get('error').textContent='Choose a matching option from the list.';return;}
+          value=entry.slug;
+        }
+        if(name==='description' && value.length<5){get('error').textContent='Please add a little more detail.';return;}
+        if(name==='service' && value!==draft.service) delete draft.mode;
+        draft[name]=value;persist();index++;render();return;
+      }
+      busy=true;next.disabled=true;back.disabled=true;next.textContent='Submitting…';get('error').textContent='';
+      try {
+        const auth=await db.auth.getUser();
+        if(auth.data.user?.id!==user.id) throw new Error('Your session changed. Sign in again with the account that started this request.');
+        const profile=await db.from('profiles').upsert({id:user.id},{onConflict:'id',ignoreDuplicates:true});
+        if(profile.error) throw profile.error;
+        const result=await db.from('jobs').insert({id:draft.id,customer_id:user.id,title:service().name,
+          service_slug:draft.service,town_slug:remote()?null:draft.town,work_mode:remote()?'remote':'local',
+          description:draft.description,budget_usd:Number(draft.budget),urgency:draft.urgency}).select('id').single();
+        if(result.error){
+          if(result.error.code!=='23505') throw result.error;
+          const saved=await db.from('jobs').select('id').eq('id',draft.id).eq('customer_id',user.id).maybeSingle();
+          if(!saved.data) throw result.error;
+        }
+        finish();
+      } catch(err){get('error').textContent=err.message||'Unable to confirm submission. Please retry.';next.textContent='Retry submission';}
+      finally{busy=false;next.disabled=false;back.disabled=false;}
+    };
+    render(false);
+  } catch {question.textContent='Your account could not be checked';field.append(link('Try again',location.href));}
+})();

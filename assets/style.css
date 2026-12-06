@@ -74,3 +74,36 @@ main a.tile.pricing-image-failed{min-height:90px}
  :where(button,.btn,.cta,.pro-cta):not(:disabled):active{transform:translateY(0) scale(.98)}
 }
 @media(prefers-reduced-motion:reduce){:where(.tile,.visual-card,.pricing-photo-card,button,.btn,.cta,.pro-cta){transition:background-color 160ms ease,box-shadow 160ms ease!important;animation:none!important;transform:none!important}}
+
+.request-page {min-height:65vh;background:#f5f7fa}
+.request-card {max-width:42rem;background:#fff;color:#102b50;border-color:#d3dce8;box-shadow:0 8px 28px #132c5010}
+.request-card #step {font-weight:650;color:#42556e;margin:0 0 .75rem}
+.request-card progress {width:100%;height:.45rem;accent-color:#bc510f}
+.request-card h1 {line-height:1.14;letter-spacing:-.035em;margin:1.5rem 0 1rem}
+.request-card button:not(.secondary),.request-card a.btn {background:#132f52;color:white}
+.request-card a.btn {display:table;margin-top:1rem}
+.request-card :disabled {cursor:wait;opacity:.65}
+.request-card [hidden] {display:none}
+.request-card dt {color:#465974;font-size:.9rem}
+.request-card dd {margin:.15rem 0 1rem;overflow-wrap:anywhere;white-space:pre-wrap}
+.request-card textarea {resize:vertical}
+@media (prefers-reduced-motion:no-preference) {
+  .request-card button {transition:transform 120ms cubic-bezier(.23,1,.32,1)}
+  .request-card button:active:not(:disabled) {transform:scale(.98)}
+}
+@media(max-width:480px){.request-page{padding:14px}.request-card{padding:20px;margin:12px auto}.request-card .actions button{padding:14px 18px}}
+#savedContact {border-block:1px solid #dee5ee;padding:.6rem 0;margin-bottom:1rem;font-size:.9rem;overflow-wrap:anywhere}
+#savedContact:empty {display:none}
+#savedContact p {margin:.4rem 0}
+#savedContact summary {cursor:pointer;color:#173e68;padding:.4rem 0;font-weight:650}
+#savedContact label {display:block;margin-top:.65rem}
+
+/* Shared marketplace navigation and actions. */
+body>header .brand, main h1, main h2 {color:#102d50}
+body>header nav {row-gap:4px}
+body>header nav a {min-height:44px;display:inline-flex;align-items:center}
+.home-hero {background:#f1f5fa}
+.hero-search button, .aside .button, a.btn {background:#153453;color:#fff}
+.hero-search button:focus-visible, a.btn:focus-visible {outline-color:#ba500c}
+.home-hero small {color:#99430d}
+@media (max-width:480px){body>header{padding:14px 16px}body>header nav{column-gap:14px}}

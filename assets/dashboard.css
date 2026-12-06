@@ -11,3 +11,11 @@
 .sidebar-logout{transition:transform 160ms var(--mp-ease-out),background-color 160ms ease}
 :where(.customer-shell a,.customer-shell button):focus-visible{outline:3px solid #ff9d1c;outline-offset:3px}
 @media(prefers-reduced-motion:reduce){.metric,.sidebar-logout{transition:box-shadow 160ms ease,background-color 160ms ease!important;transform:none!important}}
+.account-avatar {width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:white;font-size:21px;font-weight:750;text-decoration:none;flex-shrink:0}
+.request-row {flex-wrap:wrap}
+.repeat-request,.request-list summary {font-size:.875rem;color:#173e68;cursor:pointer;padding:.75rem 0}
+.request-list details {border-bottom:1px solid #dee5ee;padding:0 .5rem .5rem}
+.request-list details > div {padding:1rem 0}
+.request-list details p {overflow-wrap:anywhere}
+.request-list form button {background:#122f50;color:white;border:0;border-radius:.5rem;padding:.75rem 1rem;cursor:pointer}
+@media(max-width:800px){.customer-main,.customer-sidebar,.content-grid>*{min-width:0}.sidebar-nav{max-width:100%}}
