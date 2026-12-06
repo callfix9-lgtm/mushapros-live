@@ -267,7 +267,7 @@ window.MushaMarket = (() => {
         });
         const countText=jobsView?jobs.length+(jobs.length===1?' job':' jobs')
           :jobs.length+(overview?' latest':'')+(jobs.length===1?' matching request':' matching requests');
-        const empty=jobsView?'No assigned or completed jobs yet.':'No matching leads yet.';
+        const empty=jobsView?'No assigned or completed jobs yet.':'No matching leads from other customers yet. Requests submitted using your own account are excluded. Check your services and coverage, or test with a separate customer account.';
         const message=(jobs.length?countText:empty)+' · '+(connected?'Live updates':'Auto-refresh on');
         if(view==='leads')updateLeadIndex(jobs);
         if (status.textContent!==message) status.textContent=message;
