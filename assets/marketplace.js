@@ -88,7 +88,7 @@ window.MushaMarket = (() => {
     const entries = new Map();
     let updating=false, refreshPending=false, connected=false, focusedJob=false;
 
-    function createCard(job,prior) {
+    function createCard(job,prior,claimed) {
       const card=element('article');card.className='tools-request';
       card.id='job-'+job.id;
       const area=window.places?.find(p=>p.slug===job.town_slug);
@@ -103,16 +103,37 @@ window.MushaMarket = (() => {
         jobsView?(job.status==='completed'?'Completed':'Assigned'):null].filter(Boolean).join(' · '));
       card.append(title,summary);
       if(date)card.append(date);
+      if(!jobsView){
+        const capacity=element('p');capacity.className='lead-capacity';card.append(capacity);
+      }
       if(overview){
         const open=element('a','Open lead');
         open.href='/dashboard/pro/tools/requests/#'+card.id;
         open.className='feed-lead-link';card.append(open);
         return card;
       }
-      card.append(element('p',job.description));
+      const answers=element('details');answers.className='lead-answers';
+      const answerList=element('dl');
+      for(const [question,answer] of [
+        ['What service do you need?',job.requested_service||job.title],
+        ['Where is the work?',locationLabel],
+        ['When do you need it?',job.urgency],
+        ['What is your budget?',job.budget_usd!=null?'US$'+job.budget_usd:null],
+        ['Describe the work',job.description]
+      ]){
+        if(answer)answerList.append(element('dt',question),element('dd',answer));
+      }
+      answers.append(element('summary','Customer answers'),answerList);
+      if(area&&job.work_mode==='local'){
+        const map=element('a','View service area on map');
+        map.href='https://www.openstreetmap.org/search?query='+encodeURIComponent(area.name+', '+area.province+', Zimbabwe');
+        map.target='_blank';map.rel='noopener noreferrer';map.className='feed-lead-link';
+        answers.append(map);
+      }
+      card.append(answers);
 
       if(prior)card.append(element('p','Your quotation · US$'+prior.amount+' · '+prior.status));
-      else if(job.status==='open'){
+      else if(job.status==='open'&&claimed){
         const form=element('form'),amount=field(form,'Quotation in US dollars',element('input'));
         Object.assign(amount,{type:'number',step:'.01',min:'.01',max:'9999999999'});
         const message=field(form,'What does your price include?',element('textarea'));message.minLength=5;message.maxLength=1500;
@@ -122,6 +143,22 @@ window.MushaMarket = (() => {
           form.replaceWith(element('p','Quotation submitted · US$'+amount.value));return 'Sent';
         });card.append(form);
       }
+      if(job.status==='open'&&!claimed&&!prior){
+        const claim=element('button','Claim lead free');claim.type='button';claim.className='lead-claim';
+        const notice=element('p');notice.setAttribute('role','status');
+        claim.onclick=async()=>{
+          claim.disabled=true;
+          try{
+            const {error}=await db.rpc('claim_market_lead',{lead:job.id,business:pro.id});
+            if(error)throw error;
+            await refreshJobs();
+          }catch(error){
+            notice.textContent=error.message||'Could not claim this lead. Please try again.';
+            await refreshJobs();
+          }finally{if(claim.isConnected)claim.disabled=card.dataset.full==='true';}
+        };
+        card.append(claim,notice);
+      }
       return card;
     }
 
@@ -129,24 +166,44 @@ window.MushaMarket = (() => {
       if (updating) {refreshPending=true;return;}
       updating=true;
       try {
-        const [jobResult,offerResult] = await Promise.all([
+        const [jobResult,offerResult,claimResult] = await Promise.all([
           listJobQuery(db,pro,view),
-          overview?{data:[]}:db.from('quotes').select('job_id,status,amount').eq('professional_id',pro.id)
+          overview?{data:[]}:db.from('quotes').select('job_id,status,amount').eq('professional_id',pro.id),
+          view==='leads'?db.from('lead_claims').select('job_id').eq('professional_id',pro.id):{data:[]}
         ]);
-        if (jobResult.error || offerResult.error) throw jobResult.error || offerResult.error;
+        if (jobResult.error || offerResult.error || claimResult.error) throw jobResult.error || offerResult.error || claimResult.error;
         const jobs=jobResult.data, offers=new Map(offerResult.data.map(q=>[q.job_id,q]));
         const ids=new Set(jobs.map(job=>job.id));
+        const claims=new Set(claimResult.data.map(row=>row.job_id));
         for (const [id,entry] of entries) {
           if (!ids.has(id)) {entry.card.remove();entries.delete(id);}
         }
         jobs.forEach((job,index)=>{
           const prior=offers.get(job.id);
-          const state=JSON.stringify([job,prior]);
+          const {claimed_count,...details}=job;
+          const claimed=claims.has(job.id);
+          const state=JSON.stringify([details,prior,claimed]);
           let entry=entries.get(job.id);
           if (entry?.state!==state) {
-            const card=createCard(job,prior);
-            if (entry) entry.card.replaceWith(card);
+            const card=createCard(job,prior,claimed);
+            if (entry) {
+              if(entry.card.querySelector('details')?.open)card.querySelector('details').open=true;
+              entry.card.replaceWith(card);
+            }
             entry={state,card};entries.set(job.id,entry);
+          }
+          const capacity=entry.card.querySelector('.lead-capacity');
+          if(capacity){
+            const count=claimed_count??0;
+            const meter=count+'/5 claimed'+(count>=5?' · Lead full':'');
+            if(capacity.textContent!==meter)capacity.textContent=meter;
+            const full=count>=5;
+            const button=entry.card.querySelector('.lead-claim');
+            if(button){
+              if(entry.card.dataset.full!==String(full))button.disabled=full;
+              button.textContent=full?'Lead full':'Claim lead free';
+            }
+            entry.card.dataset.full=String(full);
           }
           if (results.children[index]!==entry.card) results.insertBefore(entry.card,results.children[index]||null);
         });
@@ -157,7 +214,7 @@ window.MushaMarket = (() => {
         if(view==='leads'&&!focusedJob&&location.hash.startsWith('#job-')){
           const target=document.getElementById(location.hash.slice(1));
           if(target){
-            focusedJob=true;target.scrollIntoView({block:'start'});
+            focusedJob=true;const answers=target.querySelector('details');if(answers)answers.open=true;target.scrollIntoView({block:'start'});
             target.tabIndex=-1;target.focus({preventScroll:true});
           }
         }
@@ -193,7 +250,7 @@ window.MushaMarket = (() => {
     await refreshJobs();
   }
   function listJobQuery(db,pro,view){
-    let query=db.from('jobs').select('id,title,requested_service,description,status,work_mode,town_slug,budget_usd,urgency,created_at')
+    let query=db.from('jobs').select('id,title,requested_service,description,status,work_mode,town_slug,budget_usd,urgency,created_at,claimed_count')
       .neq('customer_id',pro.owner_id);
     query=view==='jobs'?query.in('status',['assigned','completed']).eq('assigned_professional_id',pro.id):query.in('status',['open']);
     return query.order('created_at',{ascending:false}).limit(view==='overview'?3:50);
