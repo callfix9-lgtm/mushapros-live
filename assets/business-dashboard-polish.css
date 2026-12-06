@@ -1,0 +1,13 @@
+/* Consistent business dashboard identity */
+body[data-role=pro]{background:radial-gradient(ellipse 95% 420px at 50% 0%,#123c74,#061f49 76%) fixed;color:#f5f8ff}
+body[data-role=pro] header{background:#071f46;border-bottom:1px solid #315486;box-shadow:0 6px 30px rgba(0,0,0,.14)}
+body[data-role=pro] header a{letter-spacing:-.04em}
+body[data-role=pro] header button{border:1px solid #4b6e9c;border-radius:10px;background:#123867;transition:background .2s}
+body[data-role=pro] header button:hover{background:#1d4a80}
+body[data-role=pro] #dashStatus{background:#123a70;color:#e7f0ff;border:1px solid #365b8d}
+body[data-role=pro] .dash-welcome h2{letter-spacing:-.04em}
+body[data-role=pro] .dash-card,body[data-role=pro] .dash-section{background:linear-gradient(160deg,#103467,#0b2b59);border:1px solid #365b8d;border-radius:18px;box-shadow:0 12px 32px rgba(0,0,0,.12)}
+body[data-role=pro] .dash-card h3,body[data-role=pro] .dash-section h2{color:#fff}
+body[data-role=pro] .dash-card p{color:#d3e1f5}
+body[data-role=pro] .dash-button{background:linear-gradient(100deg,#e96a00,#ff980e 65%,#ffb33c);color:#061f49;border-radius:10px;transition:transform .2s}
+body[data-role=pro] .dash-button:hover{transform:translateY(-2px)}
