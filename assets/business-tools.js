@@ -1,3 +1,6 @@
+
+let marketActivityTimer;
+function startMarketActivity(client){if(marketActivityTimer)return;const ping=()=>{if(!document.hidden&&navigator.onLine)client.rpc('market_heartbeat').then(()=>{},()=>{});};ping();marketActivityTimer=setInterval(ping,60000);document.addEventListener('visibilitychange',ping);window.addEventListener('online',ping);client.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'){clearInterval(marketActivityTimer);marketActivityTimer=null;document.removeEventListener('visibilitychange',ping);window.removeEventListener('online',ping);}});}
 (()=>{'use strict';
 const root=document.getElementById('businessTools'),url='https://yezxymvgvxcvmmerizww.supabase.co',key='sb_publishable_11CD3pYf352MwkM5nxhCTw_Cp9kw10V';
 const view=document.body.dataset.view;
@@ -11,7 +14,7 @@ const field=(form,label,name,type='text',options=null)=>{const l=E('label',null,
 const button=(text,fn)=>{const b=E('button',null,text);b.type='button';b.onclick=fn;return b};
 const note=(p,s)=>p.append(E('p','tools-status',s));
 function estimate({budget,urgency,complexity,size,property,ready}){const v=Math.max(0,Number(budget)||0);const base=v<50?8:v<150?10:v<400?12:v<1000?16:v<2500?24:30;const u={flexible:-10,week:0,today:25}[urgency]||0;const c={simple:-10,standard:0,complex:25}[complexity]||0;const s={single:-5,multiple:10,large:20}[size]||0;const p={residential:0,commercial:10,industrial:15}[property]||0;const r={exploring:-20,planning:0,ready:10}[ready]||0;const adjustment=Math.max(-40,Math.min(75,u+c+s+p+r));return {base,adjustment,credits:Math.max(1,Math.ceil(base*(1+adjustment/100)))}} 
-async function init(){if(!db){failure(root,'Authentication is temporarily unavailable.');return}const {data:{user},error}=await db.auth.getUser();if(error||!user){if(!user&&(!error||error.name==='AuthSessionMissingError'||error.status===401)){signIn('pro');return}throw error}if(!user.email_confirmed_at){failure(root,'Please verify your email to open business tools.',false);return}if(user.user_metadata?.account_type==='customer'){location.replace('/dashboard/customer/');return}
+async function init(){if(!db){failure(root,'Authentication is temporarily unavailable.');return}const {data:{user},error}=await db.auth.getUser();if(error||!user){if(!user&&(!error||error.name==='AuthSessionMissingError'||error.status===401)){signIn('pro');return}throw error}startMarketActivity(db);if(!user.email_confirmed_at){failure(root,'Please verify your email to open business tools.',false);return}if(user.user_metadata?.account_type==='customer'){location.replace('/dashboard/customer/');return}
 const {data:pros,error:pe}=await db.from('professionals').select('id,business_name,status').eq('owner_id',user.id).order('created_at',{ascending:false});const current=pros?.find(item=>item.status==='approved')||pros?.[0];
 const logoUrl=await MushaWorkspace.businessLogo(db,user,current);
 const shell=E('div','business-shell business-shell--header'),main=E('main','tools-main');

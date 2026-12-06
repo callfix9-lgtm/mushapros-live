@@ -1,3 +1,6 @@
+
+let marketActivityTimer;
+function startMarketActivity(client){if(marketActivityTimer)return;const ping=()=>{if(!document.hidden&&navigator.onLine)client.rpc('market_heartbeat').then(()=>{},()=>{});};ping();marketActivityTimer=setInterval(ping,60000);document.addEventListener('visibilitychange',ping);window.addEventListener('online',ping);client.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'){clearInterval(marketActivityTimer);marketActivityTimer=null;document.removeEventListener('visibilitychange',ping);window.removeEventListener('online',ping);}});}
 (()=>{'use strict';if(document.body.dataset.redirecting)return;
 const db=window.supabase?.createClient('https://yezxymvgvxcvmmerizww.supabase.co','sb_publishable_11CD3pYf352MwkM5nxhCTw_Cp9kw10V',{auth:{detectSessionInUrl:true,autoRefreshToken:true,persistSession:true}});
 const root=document.getElementById('dashContent'),status=document.getElementById('dashStatus');
@@ -16,7 +19,7 @@ const date=s=>{try{return new Date(s).toLocaleDateString('en-ZW',{day:'numeric',
 const panel=(title,subtitle)=>{const p=make('section','panel');add(p,make('h2',null,title));if(subtitle)add(p,make('p','panel-sub',subtitle));return p};
 async function load(){try{
 const {data:{user},error:authError}=await db.auth.getUser();if(authError||!user){if(!user&&(!authError||authError.name==='AuthSessionMissingError'||authError.status===401)){navigate();return}throw authError}
-if(!user.email_confirmed_at){MushaWorkspace.failure(status,'Please confirm your email to open your dashboard.',false);return}
+startMarketActivity(db);if(!user.email_confirmed_at){MushaWorkspace.failure(status,'Please confirm your email to open your dashboard.',false);return}
 if(user.user_metadata?.account_type==='pro'){location.replace('/dashboard/pro/');return}
 const [pr,jr,nr]=await Promise.all([
 overview?db.from('profiles').select('full_name,phone').eq('id',user.id).maybeSingle():{},
