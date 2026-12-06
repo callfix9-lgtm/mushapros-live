@@ -78,7 +78,12 @@ main a.tile.pricing-image-failed{min-height:90px}
 .request-page {min-height:65vh;background:#f5f7fa}
 .request-card {max-width:42rem;background:#fff;color:#102b50;border-color:#d3dce8;box-shadow:0 8px 28px #132c5010}
 .request-card #step {font-weight:650;color:#42556e;margin:0 0 .75rem}
-.request-card progress {width:100%;height:.45rem;accent-color:#bc510f}
+.request-progress {height:.55rem;overflow:hidden;border-radius:999px;background:#e3ebf5}
+.request-progress span {display:block;height:100%;border-radius:inherit;transform:scaleX(var(--request-progress,0));transform-origin:left;background:linear-gradient(90deg,#508ac0 0%,#102d50 46%,#b84d10 76%,#f5ad52 100%)}
+.request-progress.is-complete span {background:linear-gradient(90deg,#508ac0,#102d50 48%,#f5ad52)}
+@media (prefers-reduced-motion:no-preference) {
+  .request-progress span {transition:transform 200ms cubic-bezier(.23,1,.32,1)}
+}
 .request-card h1 {line-height:1.14;letter-spacing:-.035em;margin:1.5rem 0 1rem}
 .request-card button:not(.secondary),.request-card a.btn {background:#132f52;color:white}
 .request-card a.btn {display:table;margin-top:1rem}

@@ -2,7 +2,7 @@
 begin;
 do $$
 declare
-  customer uuid:=gen_random_uuid(); provider uuid:=gen_random_uuid(); professional uuid:=gen_random_uuid(); job uuid:=gen_random_uuid(); offer uuid:=gen_random_uuid();
+  customer uuid:=gen_random_uuid(); provider uuid:=gen_random_uuid(); professional uuid:=gen_random_uuid(); job uuid:=gen_random_uuid(); offer uuid:=gen_random_uuid(); live_job uuid:=gen_random_uuid(); wrong_town_job uuid:=gen_random_uuid();
 begin
   insert into auth.users(id,email_confirmed_at,is_anonymous) values(customer,now(),false),(provider,now(),false);
   insert into public.profiles(id) values(customer),(provider) on conflict do nothing;
@@ -19,6 +19,16 @@ begin
   if (select count(*) from public.credit_transactions where professional_id=professional)<>2 then raise exception 'Duplicate ledger row'; end if;
   insert into public.lead_preferences values(professional,'blocked-drains','harare-harare-harare');
   if not exists(select from public.jobs where id=job) then raise exception 'Eligible request missing'; end if;
+  perform set_config('request.jwt.claim.sub',customer::text,true);
+  insert into public.jobs(id,customer_id,title,description,work_mode,town_slug,service_slug,budget_usd,urgency)
+    values(live_job,customer,'Blocked drains','Rollback matching notice','local','harare-harare-harare','blocked-drains',60,'Today'),
+          (wrong_town_job,customer,'Blocked drains','Rollback unrelated location','local','bulawayo-bulawayo-bulawayo','blocked-drains',60,'Today');
+  if exists(select from public.notifications where recipient_id=provider) then raise exception 'Matching notice exposed to another account'; end if;
+  perform set_config('request.jwt.claim.sub',provider::text,true);
+  if not exists(select from public.jobs where id=live_job)
+     or exists(select from public.jobs where id=wrong_town_job)
+     or (select count(*) from public.notifications where recipient_id=provider and title='New matching request')<>1
+    then raise exception 'Live matching notification failed'; end if;
   insert into public.quotes(id,job_id,professional_id,amount,message) values(offer,job,professional,49,'Rollback quote');
   perform set_config('request.jwt.claim.sub',customer::text,true);
   reset role;

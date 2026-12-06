@@ -13,7 +13,7 @@
       if (error && error.name !== 'AuthSessionMissingError') throw error;
       question.textContent = 'Sign in to request a service';
       field.textContent = 'Use your verified customer account to track requests and compare quotations. ';
-      sessionStorage.setItem('mp-request-return', location.pathname + location.search);
+      try {sessionStorage.setItem('mp-request-return', location.pathname + location.search);} catch {}
       field.append(link('Continue to your account','/account/?role=customer&view=login'));
       return;
     }
@@ -22,9 +22,11 @@
       field.append(link('Open account settings','/account/'));
       return;
     }
-    await MushaProfile.mount(get('savedContact'),db,user);
-    const key = 'mp-request-draft-' + user.id;
-    let draft = {id: crypto.randomUUID(), service: lookup(services,params.get('service'))?.slug, town: lookup(places,params.get('location'))?.slug};
+    MushaProfile.mount(get('savedContact'),db,user).catch(()=>{get('savedContact').textContent='Saved contact details are temporarily unavailable.';});
+    const initialService = lookup(services,params.get('service'))?.slug;
+    const initialTown = lookup(places,params.get('location'))?.slug;
+    const key = 'mp-request-draft-' + user.id + (initialService || initialTown ? ':' + (initialService || '') + ':' + (initialTown || '') : '');
+    let draft = {id: crypto.randomUUID(), service: initialService, town: initialTown};
     try { const prior = JSON.parse(sessionStorage.getItem(key)); if (prior?.id) draft = prior; } catch {}
     const persist = () => {try {sessionStorage.setItem(key, JSON.stringify(draft));} catch {}};
     let index = 0, busy = false;
@@ -37,10 +39,19 @@
       ['description','What needs to be done?'], ['urgency','When do you need help?'],
       ['budget','What is your budget in US dollars?'], ['review','Review your request']
     ];
+    function updateProgress(current,total,complete=false) {
+      const bar = get('progress');
+      bar.hidden = false;
+      bar.setAttribute('aria-valuenow',String(current));
+      bar.setAttribute('aria-valuemax',String(total));
+      bar.setAttribute('aria-valuetext',complete?'Request submitted':'Step '+current+' of '+total);
+      bar.firstElementChild.style.setProperty('--request-progress',String(current/total));
+      bar.classList.toggle('is-complete',complete);
+    }
     function render(focus = true) {
       const items = steps(), [name,title] = items[index];
       get('step').textContent = 'Service request · Step ' + (index+1) + ' of ' + items.length;
-      Object.assign(get('progress'),{hidden:false,max:items.length,value:index+1});
+      updateProgress(index+1,items.length);
       question.textContent = title;
       field.replaceChildren(); get('error').textContent = '';
       back.hidden = !index; next.hidden = false;
@@ -73,12 +84,12 @@
     back.onclick=()=>{if(!busy && index){index--;render();}};
     function finish() {
       try {sessionStorage.removeItem(key);} catch {}
-      question.textContent='Request submitted';get('step').textContent='Confirmation';get('progress').hidden=true;
+      question.textContent='Request submitted';get('step').textContent='Confirmation';updateProgress(steps().length,steps().length,true);
       field.replaceChildren('You can track this request and compare quotations in your dashboard. ',link('View my requests','/dashboard/customer/#requests'));
       back.hidden=true;next.hidden=true;question.focus();
     }
     get('requestForm').onsubmit=async event=>{
-      event.preventDefault();if(busy)return;
+      event.preventDefault();if(busy || next.hidden)return;
       const [name]=steps()[index];
       if(name!=='review'){
         let value=get('answer').value.trim();

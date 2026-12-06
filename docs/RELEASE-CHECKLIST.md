@@ -1,6 +1,6 @@
 # Marketplace release checks
 
-The website uses its existing authentication project. New requests use the same jobs table as the customer dashboard. The other Supabase project is separate. Apply database/request-intake.sql before database/free-beta-wallet.sql and database/business-applications.sql on a fresh copy of the existing schema.
+The website uses its existing authentication project. New requests use the same jobs table as the customer dashboard. The other Supabase project is separate. Apply database/request-intake.sql before database/free-beta-wallet.sql, database/business-applications.sql and database/live-request-notifications.sql on a fresh copy of the existing schema.
 
 ## Verified in this session
 
@@ -15,6 +15,6 @@ The website uses its existing authentication project. New requests use the same 
 2. Run the full two-account browser journey against isolated staging with the actual Auth, Data API, professional approval and notification paths. Include concurrent quotes and claims, interrupted responses and rejected submissions.
 3. Confirm the deployment revision and affected routes independently of GitHub. Configure and test the custom 404 response in Amplify.
 4. Review leaked-password protection in Supabase Auth. The security advisor reports it disabled.
-5. Professional matching currently supports an exact service and town or an eligible remote service. Radius preferences in settings remain device-local. Business portfolio uploads remain previews. Legacy device drafts without an owner are preserved but are not displayed to other accounts.
+5. Professional matching currently supports an exact service and town or an eligible remote service. The settings page links directly to the saved matching preferences. Professionals can configure matching before approval. The feed listens for the signed-in professional’s notification inserts and refetches eligible jobs. It also refreshes every 20 seconds while visible. Business portfolio uploads remain previews. Legacy device drafts without an owner are preserved but are not displayed to other accounts.
 
 Professional contact details now sync to the account. New business applications save the profession and coverage fields for staff review. Public beta approval is pending these checks. All displayed package prices are planned USD prices. The beta gives each verified business account one free redemption of each tier. Existing wallet balances are read from the database.
