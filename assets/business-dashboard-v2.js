@@ -70,6 +70,7 @@ upload.onchange=async()=>{const file=upload.files?.[0];if(!file)return;if(file.s
 choose.disabled=true;logoStatus.textContent='Saving company logo…';
 try{const result=await db.storage.from('business-logos').upload(user.id+'/'+current.id+'/logo',file,{upsert:true,contentType:file.type,cacheControl:'60'});if(result.error)throw result.error;await render();}catch(e){logoStatus.textContent=e.message||'Logo could not be saved.';}finally{choose.disabled=false;upload.value='';}};
 previewPanel.append(image,choose,upload,logoStatus);left.append(previewPanel);
+const portfolio=panel('Previous work portfolio','Upload photos you have permission to share with customers.');left.append(portfolio);MushaMarket.photoPanel(portfolio,db,current.id,'portfolio',user.id).catch(e=>portfolio.append(E('p',null,e.message)));
 }
 }
 if(view==='notifications'){

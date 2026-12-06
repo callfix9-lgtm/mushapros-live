@@ -188,6 +188,7 @@ window.MushaMarket = (() => {
         answers.append(map);
       }
       card.append(answers);
+      if(claimed||jobsView)professionalFeatures(card,db,job,pro).catch(()=>{});else rpc(db,'pin',job.id).then(p=>{if(p.pin_supplied)card.append(element('p','Customer supplied a private location pin'));}).catch(()=>{});
 
       if(prior)card.append(element('p','Your quotation · US$'+prior.amount+' · '+prior.status));
       else if(job.status==='open'&&claimed){
@@ -253,7 +254,7 @@ window.MushaMarket = (() => {
           if(capacity){
             const count=claimed_count??0;
             const meter=count+'/5 claimed'+(count>=5?' · Lead full':'');
-            if(capacity.textContent!==meter)capacity.textContent=meter;
+            if(capacity.dataset.count!==String(count)){capacity.dataset.count=String(count);capacity.replaceChildren(element('span',meter));const slots=element('span');slots.className='market-slots';for(let i=0;i<5;i++){const bar=element('i');if(i<count)bar.className='filled';slots.append(bar);}capacity.append(slots);}
             const full=count>=5;
             const button=entry.card.querySelector('.lead-claim');
             if(button){
@@ -308,8 +309,36 @@ window.MushaMarket = (() => {
     query=view==='jobs'?query.in('status',['assigned','completed']).eq('assigned_professional_id',pro.id):query.in('status',['open']);
     return query.order('created_at',{ascending:false}).limit(view==='overview'?3:50);
   }
+  async function rpc(db,action,job=null,business=null,payload={}){const r=await db.rpc('market_workspace',{action,job,business,payload});if(r.error)throw r.error;return r.data;}
+  function task(root,label,fn){const b=element('button',label),status=element('p');b.type='button';status.setAttribute('role','status');b.onclick=async()=>{b.disabled=true;try{await fn();status.textContent='Saved.';}catch(e){status.textContent=e.message||'Please retry.'; }finally{b.disabled=false;}};root.append(b,status);return b;}
+  async function photoPanel(root,db,target,kind,owner){
+    const bucket=kind==='job'?'market-job-photos':'market-portfolios',table=kind==='job'?'job_attachments':'market_portfolio_photos',key=kind==='job'?'job_id':'professional_id';
+    const gallery=element('div');gallery.className='market-gallery';root.append(gallery);
+    async function load(){const r=await db.from(table).select('id,storage_path').eq(key,target).limit(30);if(r.error)throw r.error;gallery.replaceChildren();for(const photo of r.data){const url=await db.storage.from(bucket).createSignedUrl(photo.storage_path,600);if(url.error)continue;const box=element('div'),img=element('img');img.src=url.data.signedUrl;img.alt=kind==='job'?'Customer job photo':'Previous work photo';img.loading='lazy';box.append(img);if(owner)task(box,'Remove',async()=>{const deleted=await db.from(table).delete().eq('id',photo.id);if(deleted.error)throw deleted.error;await db.storage.from(bucket).remove([photo.storage_path]);await load();});gallery.append(box);}if(!r.data.length)gallery.append(element('p','No photos yet.'));}
+    if(owner){const input=element('input');input.type='file';input.accept='image/jpeg,image/png,image/webp';input.multiple=true;input.setAttribute('aria-label','Choose photos');root.append(input);task(root,'Upload photos',async()=>{const files=[...input.files];if(!files.length||files.length>5)throw Error('Select 1–5 photos.');for(const f of files){if(f.size>5242880||!['image/jpeg','image/png','image/webp'].includes(f.type))throw Error('Use JPG, PNG or WebP, up to 5 MB each.');}for(const f of files){const path=owner+'/'+target+'/'+crypto.randomUUID();const upload=await db.storage.from(bucket).upload(path,f,{contentType:f.type});if(upload.error)throw upload.error;const row={[key]:target,storage_path:path};if(kind==='job')row.uploaded_by=owner;const saved=await db.from(table).insert(row);if(saved.error){await db.storage.from(bucket).remove([path]);throw saved.error;}}input.value='';await load();});}
+    await load();
+  }
+  function lazy(root,title,fn){const d=element('details');d.className='market-feature';d.append(element('summary',title));let loaded=false;d.addEventListener('toggle',async()=>{if(!d.open||loaded)return;loaded=true;const body=element('div');d.append(body);try{await fn(body);}catch(e){body.textContent=e.message||'Unable to load. Close and retry.';loaded=false;d.addEventListener('toggle',()=>{if(!d.open)body.remove();},{once:true});}});root.append(d);return d;}
+  async function threadPanel(root,db,t,uid){
+    const messages=element('div');messages.className='market-messages';root.append(messages);
+    const form=element('form'),input=field(form,'Message',element('textarea'));input.maxLength=5000;input.rows=2;
+    async function refresh(){if(!root.isConnected)return;const r=await db.from('messages').select('body,sender_id,created_at').eq('conversation_id',t.id).order('created_at',{ascending:false}).limit(100);if(r.error)throw r.error;messages.replaceChildren();for(const m of r.data.reverse()){const bubble=element('p',(m.sender_id===uid?'You: ':'Other participant: ')+m.body);bubble.className=m.sender_id===uid?'mine':'theirs';messages.append(bubble);}}
+    submit(form,'Send message',async()=>{const r=await db.from('messages').insert({conversation_id:t.id,sender_id:uid,body:input.value.trim()});if(r.error)throw r.error;input.value='';await refresh();return 'Sent';});root.append(form);task(root,'Refresh messages',refresh);await refresh();
+    const timer=setInterval(()=>{if(!root.isConnected){clearInterval(timer);return;}if(!document.hidden)refresh().catch(()=>{});},10000);
+  }
+  function ratingPanel(root,db,t,kind){const form=element('form');const label=kind==='response'?'Rate communication / response':'Rate completed workmanship';const stars=field(form,label,select([1,2,3,4,5].map(n=>[String(n),n+' / 5'])));const comment=field(form,'Optional feedback',element('textarea'));comment.required=false;comment.maxLength=1000;submit(form,'Submit rating',async()=>{await rpc(db,'rate',t.job_id,t.professional_id,{kind,rating:Number(stars.value),comment:comment.value});form.replaceWith(element('p','Thank you for your rating.'));return 'Saved';});root.append(form);}
+  async function customerFeatures(root,db,job,uid){
+    lazy(root,'Matching professionals / special requests',async body=>{const people=await rpc(db,'directory',job.id);if(!people.length)body.append(element('p','No matching approved professionals yet.'));for(const p of people){const c=element('article');c.className='market-feature';c.append(element('h3',p.business_name),element('p',[p.city,p.services?.join(', ')].filter(Boolean).join(' · ')),element('p',p.about||''),element('p',p.rating==null?'No workmanship ratings yet':'Workmanship: '+p.rating+'/5 ('+p.review_count+' reviews)'),element('p',p.response_rating==null?'No response ratings yet':'Response: '+p.response_rating+'/5'));lazy(c,'View previous work',x=>photoPanel(x,db,p.id,'portfolio',null));if(job.status==='open'&&!p.requested)task(c,'Send special request',async()=>{await rpc(db,'special',job.id,p.id);c.append(element('p','Special request sent.'));});else if(p.requested)c.append(element('p','Special request sent'));body.append(c);}});
+    lazy(root,'Add job photos (optional)',body=>photoPanel(body,db,job.id,'job',uid));
+    const threads=await rpc(db,'threads',job.id);for(const t of threads){const d=lazy(root,'Message '+t.business_name,body=>threadPanel(body,db,t,uid));if(t.claimed_at&&Date.now()-Date.parse(t.claimed_at)>=14400000&&!t.response_rated)ratingPanel(root,db,t,'response');if(t.status==='completed'&&t.assigned_professional_id===t.professional_id&&!t.work_rated)ratingPanel(root,db,t,'workmanship');}
+  }
+  async function professionalFeatures(root,db,job,pro){
+    const pin=await rpc(db,'pin',job.id);root.append(element('p',pin.pin_supplied?'Customer supplied a private location pin':'Approximate service area only'));
+    const threads=await rpc(db,'threads',job.id);const t=threads.find(t=>t.professional_id===pro.id);if(t){lazy(root,'Message customer',body=>threadPanel(body,db,t,pro.owner_id));lazy(root,'Customer job photos',body=>photoPanel(body,db,job.id,'job',null));}
+  }
   async function customer(root,db,jobs) {
     if(!jobs.length)return;
+    const uid=(await db.auth.getUser()).data.user?.id;if(!uid)return;await rpc(db,'reminders').catch(()=>{});
     const result=await db.from('quotes').select('id,job_id,amount,message,status,professionals(business_name)').in('job_id',jobs.map(j=>j.id)).order('created_at');
     if(result.error){root.append(element('p','Quotations could not be loaded. Refresh to retry.'));return;}
     for(const job of jobs){
@@ -336,7 +365,8 @@ window.MushaMarket = (() => {
         });details.append(form);
       }
       row.after(details);
+      await customerFeatures(details,db,job,uid).catch(e=>details.append(element('p',e.message||'Additional features unavailable.')));
     }
   }
-  return {professional,businessFeed,customer};
+  return {professional,businessFeed,customer,photoPanel,rpc};
 })();

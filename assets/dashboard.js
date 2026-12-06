@@ -18,7 +18,7 @@ const pretty=s=>(s||'pending').replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCas
 const date=s=>{try{return new Date(s).toLocaleDateString('en-ZW',{day:'numeric',month:'short',year:'numeric'})}catch{return ''}};
 const panel=(title,subtitle)=>{const p=make('section','panel');add(p,make('h2',null,title));if(subtitle)add(p,make('p','panel-sub',subtitle));return p};
 async function load(){try{
-const {data:{user},error:authError}=await db.auth.getUser();if(authError||!user){if(!user&&(!authError||authError.name==='AuthSessionMissingError'||authError.status===401)){navigate();return}throw authError}
+const {data:{user},error:authError}=await db.auth.getUser();if(user)await db.rpc('market_workspace',{action:'reminders'}).catch(()=>{});if(authError||!user){if(!user&&(!authError||authError.name==='AuthSessionMissingError'||authError.status===401)){navigate();return}throw authError}
 startMarketActivity(db);if(!user.email_confirmed_at){MushaWorkspace.failure(status,'Please confirm your email to open your dashboard.',false);return}
 if(user.user_metadata?.account_type==='pro'){location.replace('/dashboard/pro/');return}
 const [pr,jr,nr]=await Promise.all([
