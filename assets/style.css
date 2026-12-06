@@ -104,7 +104,8 @@ main a.tile.pricing-image-failed{min-height:90px}
 #savedContact label {display:block;margin-top:.65rem}
 
 /* Shared marketplace navigation and actions. */
-body>header .brand, main h1, main h2 {color:#102d50}
+body:where(:not(.business,.pro-account)) > header .brand,
+body:where(:not(.business,.pro-account)) main :is(h1,h2) {color:#102d50}
 body>header nav {row-gap:4px}
 body>header nav a {min-height:44px;display:inline-flex;align-items:center}
 .home-hero {background:#f1f5fa}
