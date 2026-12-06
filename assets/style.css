@@ -113,3 +113,6 @@ body>header nav a {min-height:44px;display:inline-flex;align-items:center}
 .hero-search button:focus-visible, a.btn:focus-visible {outline-color:#ba500c}
 .home-hero small {color:#99430d}
 @media (max-width:480px){body>header{padding:14px 16px}body>header nav{column-gap:14px}}
+.suggestions {max-height:17rem;overflow:auto;overscroll-behavior:contain}
+.request-card .suggestions button:not(.secondary) {background:#fff;color:#132f52}
+.request-card .suggestions button:not(.secondary):hover,.request-card .suggestions button.active:not(.secondary) {background:#e3ebf5}

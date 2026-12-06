@@ -1,1 +1,102 @@
-const aliases={plumber:'plumbing drainage leak pipe tap toilet geyser',plumbing:'plumber drainage pipe',cleaner:'cleaning housekeeping domestic',tutor:'tutoring education lessons teacher',electrician:'electrical wiring solar',builder:'construction building renovation',architect:'architectural design building plans',photographer:'photography photo',mechanic:'automotive vehicle car',lawyer:'legal attorney',gardener:'gardening landscaping',developer:'software web development',maid:'domestic cleaning housekeeping'};const norm=s=>s.toLowerCase().replace(/[^a-z0-9 ]/g,' ').trim();function dist(a,b){let r=Array.from({length:b.length+1},(_,i)=>i);for(let x of a){let n=[r[0]+1];for(let j=1;j<=b.length;j++)n[j]=Math.min(n[j-1]+1,r[j]+1,r[j-1]+(x!==b[j-1]));r=n}return r[b.length]}function matches(q){let words=norm(q).split(/ +/).filter(x=>x&&!['i','need','a','an','for','my','want','the','help','with'].includes(x));return services.map(s=>{let name=norm(s.name),cat=norm(s.category),tokens=(name+' '+cat).split(' ');let score=words.reduce((v,w)=>{let key=Object.keys(aliases).find(k=>k===w||(w.length>=5&&dist(k,w)<=1));let extra=key?aliases[key].split(' '):[];return v+Math.max(name.includes(w)?12:0,cat.includes(w)?7:0,tokens.some(t=>t.startsWith(w))?6:0,tokens.some(t=>w.length>=4&&dist(t,w)<=1)?5:0,extra.some(t=>name.includes(t))?8:0,extra.some(t=>cat.includes(t))?4:0)},0);return {...s,score}},).filter(s=>s.score>0).sort((a,b)=>b.score-a.score).slice(0,8)}function attachSearch(input){let list=document.createElement('div');list.className='suggestions';list.setAttribute('role','listbox');input.parentElement.style.position='relative';input.after(list);input.setAttribute('autocomplete','off');input.setAttribute('aria-autocomplete','list');let active=-1;function draw(){active=-1;list.replaceChildren();if(!input.value.trim())return;for(let s of matches(input.value)){let b=document.createElement('button');b.type='button';b.setAttribute('role','option');b.textContent=s.name+' · '+s.category;b.onclick=()=>{input.value=s.name;list.replaceChildren();input.focus()};list.append(b)}}input.addEventListener('input',draw);input.addEventListener('keydown',e=>{let bs=[...list.children];if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();active=Math.max(0,Math.min(bs.length-1,active+(e.key==='ArrowDown'?1:-1)));bs.forEach((b,i)=>b.classList.toggle('active',i===active))}if(e.key==='Enter'&&active>=0&&bs[active]){e.preventDefault();bs[active].click()}if(e.key==='Escape')list.replaceChildren()});document.addEventListener('click',e=>{if(e.target!==input&&!list.contains(e.target))list.replaceChildren()})}
+// Search names, trade families, local terminology and common spelling variations.
+const normalizeService = text => String(text||'').toLowerCase().normalize('NFKD')
+  .replace(/\p{Diacritic}/gu,'').replace(/[^a-z0-9]+/g,' ').trim();
+const serviceWords = text => normalizeService(text).split(' ').filter(word=>
+  word && !['i','we','need','want','an','a','to','for','the','my','our','with','and','of','in','someone','please'].includes(word)
+);
+const searchableServices = [...services,...window.serviceFamilies.filter(item=>item.slug!=='other-service')];
+const vocabulary = searchableServices.map(service=>{
+  const aliases=[...(window.serviceTerms[service.slug]||[]),...(service.aliases||[])];
+  if(service.aliases && !['group-contractor','group-renovation'].includes(service.slug))aliases.push(service.category);
+  const names=[service.name,service.slug,...aliases].map(normalizeService);
+  return {service,names,words:new Set(names.flatMap(serviceWords)),category:serviceWords(service.category)};
+});
+function exactService(value){
+  const normalized=normalizeService(value);
+  if(!normalized)return null;
+  return searchableServices.find(service=>service.slug===value||normalizeService(service.name)===normalized)
+    ||vocabulary.find(entry=>entry.names.includes(normalized))?.service||null;
+}
+function oneEdit(left,right) {
+  if(Math.abs(left.length-right.length)>1)return false;
+  let a=0,b=0,edits=0;
+  while(a<left.length&&b<right.length){
+    if(left[a]===right[b]){a++;b++;continue;}
+    if(edits++)return false;
+    if(left.length>=right.length)a++;
+    if(right.length>=left.length)b++;
+  }
+  return edits+left.length-a+right.length-b<=1;
+}
+function matches(query) {
+  const phrase=normalizeService(query).slice(0,160),words=serviceWords(phrase);
+  const exact=exactService(phrase);
+  if(!words.length)return [];
+  return vocabulary.map(entry=>{
+    if(entry.service.slug===exact?.slug)return [entry.service,1000];
+    const phraseScore=entry.names.some(name=>name.length>3&&(' '+phrase+' ').includes(' '+name+' '))?20:0;
+    const score=words.reduce((sum,word)=>{
+      if(entry.words.has(word))return sum+9;
+      if(word.length>=3&&Array.from(entry.words).some(candidate=>candidate.startsWith(word)||word===candidate+'s'))return sum+5;
+      if(word.length>=4&&Array.from(entry.words).some(candidate=>oneEdit(candidate,word)))return sum+4;
+      return sum+(entry.category.includes(word)?2:0);
+    },0);
+    return [entry.service,phraseScore+score];
+  }).filter(([,score])=>score>0).sort((left,right)=>right[1]-left[1]).slice(0,8).map(([service])=>service);
+}
+function attachSearch(input,{onCustom,onSelect}={}) {
+  const list=document.createElement('div');
+  list.className='suggestions';
+  list.id=input.id+'-suggestions';
+  list.setAttribute('role','listbox');
+  list.setAttribute('aria-label','Suggested services');
+  input.parentElement.style.position='relative';
+  input.after(list);
+  input.setAttribute('autocomplete','off');
+  input.setAttribute('role','combobox');
+  input.setAttribute('aria-controls',list.id);
+  input.setAttribute('aria-autocomplete','list');
+  let active=-1;
+  function close(){
+    active=-1;list.replaceChildren();input.setAttribute('aria-expanded','false');input.removeAttribute('aria-activedescendant');
+  }
+  function choose(label,handler){
+    const item=document.createElement('button');
+    item.type='button';item.tabIndex=-1;item.id=list.id+'-'+list.children.length;item.textContent=label;
+    item.setAttribute('role','option');item.setAttribute('aria-selected','false');
+    item.addEventListener('pointerdown',event=>event.preventDefault());
+    item.onclick=()=>{close();handler();};
+    list.append(item);
+  }
+  function draw(){
+    close();
+    const query=input.value.trim();
+    if(query.length<2)return;
+    for(const service of matches(query)){
+      choose(service.name+(service.name===service.category?'':' · '+service.category),()=>{
+        input.value=service.name;input.focus();onSelect?.(service);
+      });
+    }
+    if(onCustom&&query.length>=3&&!exactService(query))choose('Use “'+query+'” as a different service',()=>onCustom(query));
+    input.setAttribute('aria-expanded',String(list.children.length>0));
+  }
+  input.addEventListener('input',draw);
+  input.addEventListener('keydown',event=>{
+    const items=Array.from(list.children);
+    if(event.key==='Escape'){close();return;}
+    if(event.key==='Tab'){close();return;}
+    if((event.key==='ArrowDown'||event.key==='ArrowUp')&&items.length){
+      event.preventDefault();
+      active=event.key==='ArrowDown'?Math.min(active+1,items.length-1):active<=0?items.length-1:active-1;
+      for(const [index,item] of items.entries()){
+        item.classList.toggle('active',index===active);item.setAttribute('aria-selected',String(index===active));
+      }
+      input.setAttribute('aria-activedescendant',items[active].id);
+      items[active].scrollIntoView({block:'nearest'});
+    }
+    if(event.key==='Enter'&&items[active]){event.preventDefault();items[active].click();}
+  });
+  input.addEventListener('focusout',event=>{if(!list.contains(event.relatedTarget))close();});
+  close();
+  return {draw};
+}

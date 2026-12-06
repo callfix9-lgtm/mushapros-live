@@ -20,7 +20,7 @@ if(!user.email_confirmed_at){MushaWorkspace.failure(status,'Please confirm your 
 if(user.user_metadata?.account_type==='pro'){location.replace('/dashboard/pro/');return}
 const [pr,jr,nr]=await Promise.all([
 overview?db.from('profiles').select('full_name,phone').eq('id',user.id).maybeSingle():{},
-overview||view==='requests'?db.from('jobs').select('id,title,status,created_at,service_slug,town_slug').eq('customer_id',user.id).order('created_at',{ascending:false}).limit(30):{},
+overview||view==='requests'?db.from('jobs').select('id,title,requested_service,status,created_at,service_slug,town_slug').eq('customer_id',user.id).order('created_at',{ascending:false}).limit(30):{},
 overview||view==='notifications'?db.from('notifications').select('title,body,created_at').eq('recipient_id',user.id).order('created_at',{ascending:false}).limit(8):{}
 ]);
 const name=(pr.data?.full_name||'').trim().split(' ')[0],jobs=jr.data||[],notifications=nr.data||[];
@@ -45,12 +45,12 @@ hero.classList.add('workspace-hero');hero.append(heroText);if(overview)content.a
 const requests=panel('My requests','Track the work you have asked professionals to quote on.');requests.id='requests';
 if(jr.error)requests.append(make('p','error-text','Unable to load requests: '+jr.error.message));
 else if(!jobs.length){const empty=make('div','empty');add(empty,make('div','empty-icon','▤'),make('h3',null,'No requests yet'),make('p',null,'Tell us what you need to receive quotations from matching professionals.'),link('Request a service','/request/','action primary'));requests.append(empty)}
-else{const list=make('div','request-list');jobs.forEach(j=>{const row=make('article','request-row'),info=make('div');row.dataset.job=j.id;add(info,make('strong',null,j.title||'Service request'),make('small',null,date(j.created_at)));add(row,info,make('span','status-pill',pretty(j.status)));const again=link('Request again','/request/?'+new URLSearchParams({service:j.service_slug||j.title,location:j.town_slug||''}),'repeat-request');row.append(again);list.append(row)});requests.append(list,link('Request a service','/request/','action subtle'))}
+else{const list=make('div','request-list');jobs.forEach(j=>{const row=make('article','request-row'),info=make('div');row.dataset.job=j.id;add(info,make('strong',null,j.requested_service||j.title||'Service request'),make('small',null,date(j.created_at)));add(row,info,make('span','status-pill',pretty(j.status)));const again=link('Request again','/request/?'+new URLSearchParams({service:j.requested_service||j.service_slug||j.title,location:j.town_slug||''}),'repeat-request');row.append(again);list.append(row)});requests.append(list,link('Request a service','/request/','action subtle'))}
 const quick=make('nav','workspace-start');
 quick.setAttribute('aria-label','Customer actions');
 const latest=jobs[0];
 for(const [title,description,href] of [
-  ['My requests',jr.error?'Open your requests':latest?'Latest: '+latest.title+' · '+pretty(latest.status):'Track requests and compare quotes',base+'requests/'],
+  ['My requests',jr.error?'Open your requests':latest?'Latest: '+(latest.requested_service||latest.title)+' · '+pretty(latest.status):'Track requests and compare quotes',base+'requests/'],
   ['Notifications',nr.error?'Open your notifications':notifications[0]?.title||'See updates about your requests',base+'notifications/'],
   ['Settings','Change your name, phone number or account security',base+'settings/']
 ]){

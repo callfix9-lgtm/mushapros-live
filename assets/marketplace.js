@@ -28,11 +28,11 @@ window.MushaMarket = (() => {
   async function professional(root,db,pro) {
     const form=element('form');form.className='tools-panel';form.id='matching-preferences';
     form.append(element('h2','Choose the requests you want to see'));
-    const service=field(form,'Service',select(services.map(s=>[s.slug,s.name])));
+    const service=field(form,'Service',select([...serviceFamilies,...services].map(s=>[s.slug,s.name])));
     const area=field(form,'Work location',select(places.map(p=>[p.slug,p.name+', '+p.province+' ('+p.district+')'])));
     service.onchange=()=>{
       area.querySelector('option[value="remote"]')?.remove();
-      if(modes27[service.value]==='both') area.add(new Option('Remote · anywhere','remote'),1);
+      if(modes27[service.value]==='both'||serviceFamilies.find(item=>item.slug===service.value)?.remote) area.add(new Option('Remote · anywhere','remote'),1);
     };
     root.append(form);
     const prefs=element('div');form.append(prefs);
@@ -41,7 +41,7 @@ window.MushaMarket = (() => {
       if(error)throw error;
       prefs.replaceChildren();
       for(const pref of data){
-        const name=services.find(s=>s.slug===pref.service_slug)?.name||pref.service_slug;
+        const name=[...serviceFamilies,...services].find(s=>s.slug===pref.service_slug)?.name||pref.service_slug;
         const place=places.find(p=>p.slug===pref.coverage);
         const row=element('p',name+' · '+(place?place.name+', '+place.province:'Remote')+' ');
         const remove=element('button','Remove');remove.type='button';remove.setAttribute('aria-label','Remove '+row.textContent.trim());
@@ -75,7 +75,7 @@ window.MushaMarket = (() => {
     function createCard(job,prior) {
       const card=element('article');card.className='tools-request';
       const area=places.find(p=>p.slug===job.town_slug);
-      card.append(element('h3',job.title),element('p',job.description),
+      card.append(element('h3',job.requested_service||job.title),element('p',job.description),
         element('p',[area?.name||'Remote',job.urgency,'US$'+job.budget_usd,job.status].join(' · ')));
 
       if(prior)card.append(element('p','Your quotation · US$'+prior.amount+' · '+prior.status));
@@ -97,7 +97,7 @@ window.MushaMarket = (() => {
       updating=true;
       try {
         const [jobResult,offerResult] = await Promise.all([
-          db.from('jobs').select('id,title,description,status,work_mode,town_slug,budget_usd,urgency,assigned_professional_id').in('status',['open','assigned','completed']).neq('customer_id',pro.owner_id).order('created_at',{ascending:false}).limit(50),
+          db.from('jobs').select('id,title,requested_service,description,status,work_mode,town_slug,budget_usd,urgency,assigned_professional_id').in('status',['open','assigned','completed']).neq('customer_id',pro.owner_id).order('created_at',{ascending:false}).limit(50),
           db.from('quotes').select('job_id,status,amount').eq('professional_id',pro.id)
         ]);
         if (jobResult.error || offerResult.error) throw jobResult.error || offerResult.error;

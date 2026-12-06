@@ -28,18 +28,22 @@
       return;
     }
     MushaProfile.mount(get('savedContact'),db,user).catch(()=>{get('savedContact').textContent='Saved contact details are temporarily unavailable.';});
-    const initialService = lookup(services,params.get('service'))?.slug;
+    const initialQuery = (params.get('service')||'').trim().slice(0,100);
+    const initialService = exactService(initialQuery)?.slug;
     const initialTown = lookup(places,params.get('location'))?.slug;
-    const key = 'mp-request-draft-' + user.id + (initialService || initialTown ? ':' + (initialService || '') + ':' + (initialTown || '') : '');
+    const key = 'mp-request-draft-' + user.id + (initialQuery || initialTown ? ':' + (initialService || normalizeService(initialQuery)) + ':' + (initialTown || '') : '');
     let draft = {id: crypto.randomUUID(), service: initialService, town: initialTown};
     try { const prior = JSON.parse(sessionStorage.getItem(key)); if (prior?.id) draft = prior; } catch {}
     const persist = () => {try {sessionStorage.setItem(key, JSON.stringify(draft));} catch {}};
     let index = 0, busy = false;
-    const service = () => services.find(s => s.slug === draft.service);
-    const remote = () => modes27[draft.service] === 'both' && draft.mode === 'remote';
+    const service = () => [...searchableServices, ...serviceFamilies.filter(s=>s.slug==='other-service')].find(s => s.slug === draft.service);
+    const canWorkRemotely = () => service()?.remote || modes27[draft.service] === 'both';
+    const remote = () => canWorkRemotely() && draft.mode === 'remote';
+    let customChoice=null;
+    let serviceSearch;
     const steps = () => [
       ['service','What service do you need?'],
-      ...(modes27[draft.service] === 'both' ? [['mode','Where should the work happen?']] : []),
+      ...(canWorkRemotely() ? [['mode','Where should the work happen?']] : []),
       ...(remote() ? [] : [['town','Which town is the work in?']]),
       ['description','What needs to be done?'], ['urgency','When do you need help?'],
       ['budget','What is your budget in US dollars?'], ['review','Review your request']
@@ -63,10 +67,10 @@
       next.textContent = name === 'review' ? 'Submit free request' : 'Continue';
       if (name === 'review') {
         const list = document.createElement('dl');
-        for (const [label,value] of [['Service',service()?.name],['Location',remote()?'Remote':townLabel(places.find(p=>p.slug===draft.town))],['Details',draft.description],['Timing',draft.urgency],['Budget','US$'+draft.budget]]) {
+        for (const [label,value] of [['Service',draft.requestedService||service()?.name],['Location',remote()?'Remote':townLabel(places.find(p=>p.slug===draft.town))],['Details',draft.description],['Timing',draft.urgency],['Budget','US$'+draft.budget]]) {
           list.append(Object.assign(document.createElement('dt'),{textContent:label}),Object.assign(document.createElement('dd'),{textContent:value}));
         }
-        field.append(list,'Matching approved professionals can read your request. Please leave out personal contact information.');
+        field.append(list,draft.requestedService?'Professionals who take other service requests can see this job. Please leave out personal contact information.':'Matching approved professionals can read your request. Please leave out personal contact information.');
       } else {
         const choices = name==='mode' ? [['local','In person'],['remote','Remote']] : name==='urgency' ? ['Today','This week','Flexible'].map(v=>[v,v]) : null;
         const input = document.createElement(choices?'select':name==='description'?'textarea':'input');
@@ -75,12 +79,21 @@
         if (name==='budget') {input.type='number';input.min='0.01';input.max='9999999999.99';input.step='0.01';}
         if (name==='description') {input.minLength=5;input.maxLength=2000;input.rows=4;input.placeholder='Describe the work. Leave out your address, phone number and email.';}
         input.value=draft[name]||''; field.append(input);
-        if (name==='service'||name==='town') {
+        if (name==='service') {
+          customChoice=null;
+          input.maxLength=100;
+          input.placeholder='Try plumber, contractor or blocked drain';
+          input.value=draft.requestedService||service()?.name||initialQuery;
+          if(draft.requestedService)customChoice=draft.requestedService;
+          input.addEventListener('input',()=>{customChoice=null;});
+          serviceSearch=attachSearch(input,{onCustom:query=>{
+            customChoice=query;get('requestForm').requestSubmit();
+          }});
+        }
+        if (name==='town') {
           const list=document.createElement('datalist');list.id='catalog-options';input.setAttribute('list',list.id);
-          const entries=name==='service'?services:places;
-          const label=name==='service'?s=>s.name:townLabel;
-          const prior=entries.find(s=>s.slug===draft[name]);input.value=prior?label(prior):'';
-          for(const entry of entries) list.append(new Option(label(entry)));
+          const prior=places.find(p=>p.slug===draft.town);input.value=prior?townLabel(prior):'';
+          for(const place of places) list.append(new Option(townLabel(place)));
           field.append(list);
         }
       }
@@ -98,9 +111,19 @@
       const [name]=steps()[index];
       if(name!=='review'){
         let value=get('answer').value.trim();
-        if(name==='service'||name==='town'){
-          const entry=name==='service'?lookup(services,value):places.find(p=>townLabel(p)===value)||lookup(places,value);
-          if(!entry){get('error').textContent='Choose a matching option from the list.';return;}
+        if(name==='service'){
+          const entry=exactService(value);
+          if(entry){value=entry.slug;delete draft.requestedService;}
+          else if(customChoice===value&&value.length>=3){draft.requestedService=value;value='other-service';}
+          else{
+            serviceSearch.draw();
+            get('error').textContent='Choose a suggested service, or use your own description.';
+            return;
+          }
+        }
+        if(name==='town'){
+          const entry=places.find(p=>townLabel(p)===value)||lookup(places,value);
+          if(!entry){get('error').textContent='Choose a town from the list.';return;}
           value=entry.slug;
         }
         if(name==='description' && value.length<5){get('error').textContent='Please add a little more detail.';return;}
@@ -115,7 +138,7 @@
         if(profile.error) throw profile.error;
         const result=await db.from('jobs').insert({id:draft.id,customer_id:user.id,title:service().name,
           service_slug:draft.service,town_slug:remote()?null:draft.town,work_mode:remote()?'remote':'local',
-          description:draft.description,budget_usd:Number(draft.budget),urgency:draft.urgency}).select('id').single();
+          requested_service:draft.requestedService||null,description:draft.description,budget_usd:Number(draft.budget),urgency:draft.urgency}).select('id').single();
         if(result.error){
           if(result.error.code!=='23505') throw result.error;
           const saved=await db.from('jobs').select('id').eq('id',draft.id).eq('customer_id',user.id).maybeSingle();
