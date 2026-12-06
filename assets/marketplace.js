@@ -81,12 +81,56 @@ window.MushaMarket = (() => {
     refresh.className='feed-refresh';
     status.className='feed-status';
     status.textContent=jobsView?'Checking your jobs…':'Checking for matching leads…';
-    const results = element('div');results.className='feed-results';header.append(refresh);list.append(status,results);
+    const results=element('div');results.className='feed-results';header.append(refresh);list.append(status);
+    const leadIndex=element('nav');
+    leadIndex.className='lead-index';leadIndex.setAttribute('aria-label','Matching leads');
+    const split=element('div');
+    if(view==='leads'){split.className='lead-workspace';split.append(leadIndex,results);list.append(split);}
+    else list.append(results);
     if(overview){
       const all=element('a','See all leads');all.href='/dashboard/pro/tools/requests/';all.className='feed-lead-link';list.append(all);
     }
     const entries = new Map();
-    let updating=false, refreshPending=false, connected=false, focusedJob=false;
+    let updating=false, refreshPending=false, connected=false, focusedJob=false, selectedLead;
+    let indexState='';
+    function selectLead(id,focus=false){
+      const entry=entries.get(id);
+      if(!entry)return;
+      const changed=selectedLead!==id;
+      selectedLead=id;
+      const wide=matchMedia('(min-width:1000px)').matches;
+      for(const [jobId,item] of entries)item.card.classList.toggle('lead-selected',jobId===id);
+      for(const button of leadIndex.querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.lead===id));
+      if(focus||(wide&&changed)){
+        const answers=entry.card.querySelector('details');
+        if(answers)answers.open=true;
+      }
+      if(focus){entry.card.tabIndex=-1;entry.card.focus({preventScroll:true});}
+    }
+    function updateLeadIndex(jobs){
+      const state=JSON.stringify(jobs.map(job=>[job.id,job.title,job.requested_service,job.town_slug,job.claimed_count]));
+      if(state!==indexState){
+        const focused=document.activeElement?.dataset.lead;
+        leadIndex.replaceChildren();
+        for(const job of jobs){
+          const item=element('button');item.type='button';item.dataset.lead=job.id;
+          const place=window.places?.find(town=>town.slug===job.town_slug);
+          item.append(element('strong',job.requested_service||job.title),
+            element('span',[(job.work_mode==='remote'?'Remote':place?.name),(job.claimed_count??0)+'/5 claimed'].filter(Boolean).join(' · ')));
+          item.onclick=()=>selectLead(job.id,true);
+          leadIndex.append(item);
+          if(focused===job.id)item.focus({preventScroll:true});
+        }
+        indexState=state;
+      }
+      const hash=location.hash.slice(1);
+      const requested=!focusedJob&&hash.startsWith('job-')?hash.slice(4):null;
+      if(requested&&entries.has(requested)){
+        focusedJob=true;
+        selectLead(requested,true);
+        entries.get(requested).card.scrollIntoView({block:'nearest'});
+      }else if(jobs.length){selectLead(entries.has(selectedLead)?selectedLead:jobs[0].id);}
+    }
 
     function createCard(job,prior,claimed) {
       const card=element('article');card.className='tools-request';
@@ -117,6 +161,7 @@ window.MushaMarket = (() => {
       for(const [question,answer] of [
         ['What service do you need?',job.requested_service||job.title],
         ['Where is the work?',locationLabel],
+        ...(window.MushaQuestions?.entries(job.service_slug,job.service_answers||{})||[]),
         ['When do you need it?',job.urgency],
         ['What is your budget?',job.budget_usd!=null?'US$'+job.budget_usd:null],
         ['Describe the work',job.description]
@@ -211,13 +256,7 @@ window.MushaMarket = (() => {
           :jobs.length+(overview?' latest':'')+(jobs.length===1?' matching request':' matching requests');
         const empty=jobsView?'No assigned or completed jobs yet.':'No matching leads yet.';
         const message=(jobs.length?countText:empty)+' · '+(connected?'Live updates':'Auto-refresh on');
-        if(view==='leads'&&!focusedJob&&location.hash.startsWith('#job-')){
-          const target=document.getElementById(location.hash.slice(1));
-          if(target){
-            focusedJob=true;const answers=target.querySelector('details');if(answers)answers.open=true;target.scrollIntoView({block:'start'});
-            target.tabIndex=-1;target.focus({preventScroll:true});
-          }
-        }
+        if(view==='leads')updateLeadIndex(jobs);
         if (status.textContent!==message) status.textContent=message;
       } catch {
         status.textContent='Requests could not be refreshed. Use Refresh requests to retry.';
@@ -250,7 +289,7 @@ window.MushaMarket = (() => {
     await refreshJobs();
   }
   function listJobQuery(db,pro,view){
-    let query=db.from('jobs').select('id,title,requested_service,description,status,work_mode,town_slug,budget_usd,urgency,created_at,claimed_count')
+    let query=db.from('jobs').select('id,title,service_slug,service_answers,requested_service,description,status,work_mode,town_slug,budget_usd,urgency,created_at,claimed_count')
       .neq('customer_id',pro.owner_id);
     query=view==='jobs'?query.in('status',['assigned','completed']).eq('assigned_professional_id',pro.id):query.in('status',['open']);
     return query.order('created_at',{ascending:false}).limit(view==='overview'?3:50);

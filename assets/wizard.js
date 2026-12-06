@@ -39,12 +39,14 @@
     const service = () => [...searchableServices, ...serviceFamilies.filter(s=>s.slug==='other-service')].find(s => s.slug === draft.service);
     const canWorkRemotely = () => service()?.remote || modes27[draft.service] === 'both';
     const remote = () => canWorkRemotely() && draft.mode === 'remote';
+    draft.answers ||= {};
     let customChoice=null;
     let serviceSearch;
     const steps = () => [
       ['service','What service do you need?'],
       ...(canWorkRemotely() ? [['mode','Where should the work happen?']] : []),
       ...(remote() ? [] : [['town','Which town is the work in?']]),
+      ...MushaQuestions.questions(draft.service,draft.answers).map(([key,label,options])=>[key,label,options]),
       ['description','What needs to be done?'], ['urgency','When do you need help?'],
       ['budget','What is your budget in US dollars?'], ['review','Review your request']
     ];
@@ -58,7 +60,7 @@
       bar.classList.toggle('is-complete',complete);
     }
     function render(focus = true) {
-      const items = steps(), [name,title] = items[index];
+      const items = steps(), [name,title,questionOptions] = items[index];
       get('step').textContent = 'Service request · Step ' + (index+1) + ' of ' + items.length;
       updateProgress(index+1,items.length);
       question.textContent = title;
@@ -67,12 +69,24 @@
       next.textContent = name === 'review' ? 'Submit free request' : 'Continue';
       if (name === 'review') {
         const list = document.createElement('dl');
-        for (const [label,value] of [['Service',draft.requestedService||service()?.name],['Location',remote()?'Remote':townLabel(places.find(p=>p.slug===draft.town))],['Details',draft.description],['Timing',draft.urgency],['Budget','US$'+draft.budget]]) {
+        for (const [label,value] of [['Service',draft.requestedService||service()?.name],['Location',remote()?'Remote':townLabel(places.find(p=>p.slug===draft.town))],...MushaQuestions.entries(draft.service,draft.answers),['Details',draft.description],['Timing',draft.urgency],['Budget','US$'+draft.budget]]) {
           list.append(Object.assign(document.createElement('dt'),{textContent:label}),Object.assign(document.createElement('dd'),{textContent:value}));
         }
         field.append(list,draft.requestedService?'Professionals who take other service requests can see this job. Please leave out personal contact information.':'Matching approved professionals can read your request. Please leave out personal contact information.');
       } else {
         const choices = name==='mode' ? [['local','In person'],['remote','Remote']] : name==='urgency' ? ['Today','This week','Flexible'].map(v=>[v,v]) : null;
+        if(questionOptions){
+          const group=document.createElement('fieldset');group.className='request-choices';group.setAttribute('aria-labelledby','question');
+          for(const value of questionOptions){
+            const label=document.createElement('label');
+            const radio=document.createElement('input');radio.type='radio';radio.name='job-answer';radio.value=value;radio.required=true;
+            radio.checked=draft.answers[name]===value;
+            label.append(radio,document.createTextNode(value));group.append(label);
+          }
+          field.append(group);
+          if(focus)question.focus();
+          return;
+        }
         const input = document.createElement(choices?'select':name==='description'?'textarea':'input');
         input.id='answer'; input.setAttribute('aria-labelledby','question'); input.required=true;
         if (choices) { input.add(new Option('Choose an option','')); choices.forEach(([value,label])=>input.add(new Option(label,value))); }
@@ -108,7 +122,15 @@
     }
     get('requestForm').onsubmit=async event=>{
       event.preventDefault();if(busy || next.hidden)return;
-      const [name]=steps()[index];
+      const [name,,questionOptions]=steps()[index];
+      if(questionOptions){
+        const answer=field.querySelector('input:checked')?.value;
+        if(!questionOptions.includes(answer))return;
+        draft.answers[name]=answer;
+        const active=new Set(MushaQuestions.questions(draft.service,draft.answers).map(([key])=>key));
+        for(const key of Object.keys(draft.answers))if(!active.has(key))delete draft.answers[key];
+        persist();index++;render();return;
+      }
       if(name!=='review'){
         let value=get('answer').value.trim();
         if(name==='service'){
@@ -127,7 +149,7 @@
           value=entry.slug;
         }
         if(name==='description' && value.length<5){get('error').textContent='Please add a little more detail.';return;}
-        if(name==='service' && value!==draft.service) delete draft.mode;
+        if(name==='service' && value!==draft.service){delete draft.mode;draft.answers={};}
         draft[name]=value;persist();index++;render();return;
       }
       busy=true;next.disabled=true;back.disabled=true;next.textContent='Submitting…';get('error').textContent='';
@@ -138,7 +160,7 @@
         if(profile.error) throw profile.error;
         const result=await db.from('jobs').insert({id:draft.id,customer_id:user.id,title:service().name,
           service_slug:draft.service,town_slug:remote()?null:draft.town,work_mode:remote()?'remote':'local',
-          requested_service:draft.requestedService||null,description:draft.description,budget_usd:Number(draft.budget),urgency:draft.urgency}).select('id').single();
+          requested_service:draft.requestedService||null,service_answers:draft.answers,description:draft.description,budget_usd:Number(draft.budget),urgency:draft.urgency}).select('id').single();
         if(result.error){
           if(result.error.code!=='23505') throw result.error;
           const saved=await db.from('jobs').select('id').eq('id',draft.id).eq('customer_id',user.id).maybeSingle();

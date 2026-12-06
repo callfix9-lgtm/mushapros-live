@@ -116,3 +116,8 @@ body>header nav a {min-height:44px;display:inline-flex;align-items:center}
 .suggestions {max-height:17rem;overflow:auto;overscroll-behavior:contain}
 .request-card .suggestions button:not(.secondary) {background:#fff;color:#132f52}
 .request-card .suggestions button:not(.secondary):hover,.request-card .suggestions button.active:not(.secondary) {background:#e3ebf5}
+
+.request-choices {border:0;padding:0;margin:.65rem 0;display:grid;gap:8px;min-width:0}
+.request-choices label {display:flex;align-items:center;gap:10px;min-height:48px;padding:8px 12px;border:1px solid #d8e3ef;border-radius:10px;cursor:pointer;font-weight:600}
+.request-card .request-choices input {width:18px;height:18px;margin:0;flex:none;accent-color:#153453}
+.request-choices label:has(input:checked) {background:#edf4fc;border-color:#3b6795}
