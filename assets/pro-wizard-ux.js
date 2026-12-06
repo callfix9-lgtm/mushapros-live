@@ -1,0 +1,32 @@
+(()=>{'use strict';
+const root=document.getElementById('proWizard');if(!root)return;
+const closeAll=(except)=>document.querySelectorAll('.pro-select-menu').forEach(m=>{if(m!==except){m.hidden=true;m.previousElementSibling?.setAttribute('aria-expanded','false')}});
+root.querySelectorAll('select:not(.pro-native-select)').forEach((select,idx)=>{
+ const wrap=document.createElement('div');wrap.className='pro-select-wrap';select.parentNode.insertBefore(wrap,select);wrap.append(select);select.classList.add('pro-native-select');select.tabIndex=-1;
+ const trigger=document.createElement('button');trigger.type='button';trigger.className='pro-select-button';trigger.setAttribute('aria-haspopup','listbox');trigger.setAttribute('aria-expanded','false');trigger.setAttribute('aria-label',select.closest('label')?.firstChild?.textContent?.trim()||'Choose an option');
+ const menu=document.createElement('div');menu.className='pro-select-menu';menu.hidden=true;menu.id='pro-options-'+idx;menu.setAttribute('role','listbox');trigger.setAttribute('aria-controls',menu.id);
+ const update=()=>{trigger.firstChild.textContent=select.selectedIndex>0?select.options[select.selectedIndex].text:'Choose an option';[...menu.children].forEach((b,i)=>b.setAttribute('aria-selected',String(select.selectedIndex===i+1)))};
+ trigger.append(document.createTextNode('Choose an option'));wrap.append(trigger,menu);
+ [...select.options].slice(1).forEach((opt,i)=>{const b=document.createElement('button');b.type='button';b.setAttribute('role','option');b.textContent=opt.text;b.onclick=()=>{select.value=opt.value;select.dispatchEvent(new Event('change',{bubbles:true}));update();closeAll();trigger.focus()};menu.append(b)});
+ trigger.onclick=()=>{const opening=menu.hidden;closeAll(menu);menu.hidden=!opening;trigger.setAttribute('aria-expanded',String(opening));if(opening)menu.querySelector('[aria-selected=true]')?.scrollIntoView({block:'nearest'})};
+ trigger.onkeydown=e=>{if(e.key==='ArrowDown'||e.key==='Enter'||e.key===' '){e.preventDefault();if(menu.hidden)trigger.click();menu.querySelector('[aria-selected=true]')?.focus()||menu.firstElementChild?.focus()}if(e.key==='Escape')closeAll()};
+ menu.onkeydown=e=>{if(e.key==='Escape'){closeAll();trigger.focus()}if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const options=[...menu.children],at=options.indexOf(document.activeElement),next=(at+(e.key==='ArrowDown'?1:-1)+options.length)%options.length;options[next]?.focus()}};
+ select.addEventListener('change',update);update();
+});
+document.addEventListener('click',e=>{if(!e.target.closest('.pro-select-wrap'))closeAll()});
+root.querySelectorAll('input[type=file]').forEach(input=>{
+ const label=input.closest('label');if(!label)return;
+ const heading=label.firstChild?.textContent?.trim()||'Choose images';
+ const zone=document.createElement('div');zone.className='pro-dropzone';zone.tabIndex=0;zone.setAttribute('role','button');zone.setAttribute('aria-label','Upload '+heading);
+ const icon=document.createElement('span');icon.textContent='↑';icon.style.cssText='font-size:30px;color:#ff970e';
+ const title=document.createElement('strong');title.textContent='Choose '+heading.toLowerCase()+' or drop files here';
+ const info=document.createElement('small');info.textContent=input.multiple?'JPG, PNG or WebP · up to 5 photos':'JPG, PNG or WebP · maximum 5 MB';
+ const filename=document.createElement('span');filename.className='pro-file-name';filename.setAttribute('aria-live','polite');
+ zone.append(icon,title,info,filename);label.insertAdjacentElement('afterend',zone);zone.append(input);
+ const choose=()=>input.click();zone.addEventListener('click',e=>{if(e.target!==input)choose()});zone.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose()}});
+ for(const event of ['dragenter','dragover'])zone.addEventListener(event,e=>{e.preventDefault();zone.classList.add('dragover')});
+ for(const event of ['dragleave','drop'])zone.addEventListener(event,e=>{e.preventDefault();zone.classList.remove('dragover')});
+ zone.addEventListener('drop',e=>{const files=[...e.dataTransfer.files];if(!files.length)return;const dt=new DataTransfer();for(const file of files.slice(0,input.multiple?6:1))dt.items.add(file);input.files=dt.files;input.dispatchEvent(new Event('change',{bubbles:true}))});
+ input.addEventListener('change',()=>{filename.textContent=[...input.files].map(f=>f.name).join(', ');});
+});
+})();
