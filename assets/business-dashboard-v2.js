@@ -1,13 +1,14 @@
 (()=>{'use strict';if(document.body.dataset.redirecting)return;const url='https://yezxymvgvxcvmmerizww.supabase.co',key='sb_publishable_11CD3pYf352MwkM5nxhCTw_Cp9kw10V';const view=document.body.dataset.view,overview=view==='overview';const db=window.supabase?.createClient(url,key,{auth:{detectSessionInUrl:true,autoRefreshToken:true,persistSession:true}});const root=document.getElementById('businessApp');const E=(tag,cls,txt)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(txt!==undefined)x.textContent=String(txt);return x};const add=(parent,...children)=>{parent.append(...children);return parent};const link=(text,href,cls='business-action')=>{const a=E('a',cls,text);a.href=href;return a};const state=(text,error=false)=>{const el=document.getElementById('businessNotice');if(el){el.textContent=text;el.classList.toggle('error',error)}};const icon=(s)=>E('span','business-stat-icon',s);const panel=(title,subtitle)=>{const p=E('section','business-panel');const h=E('div','business-panel-head'),left=E('div');add(left,E('h2',null,title),E('p','business-panel-sub',subtitle));add(h,left);add(p,h);return p};const stat=(label,value,detail,symbol)=>{const p=E('article','business-stat');const top=E('div','business-stat-top');add(top,E('span',null,label),icon(symbol));add(p,top,E('strong',value.length>13?'status-value':null,value),E('small',null,detail));return p};const authRedirect=()=>MushaWorkspace.signIn('pro');if(!db){MushaWorkspace.failure(root,'Authentication is temporarily unavailable.');return}async function render(){const {data:{user},error}=await db.auth.getUser();if(error||!user){if(!user&&(!error||error.name==='AuthSessionMissingError'||error.status===401)){authRedirect();return}throw error}if(!user.email_confirmed_at){MushaWorkspace.failure(root,'Please verify your email to open your business dashboard.',false);return}if(user.user_metadata?.account_type==='customer'){location.replace('/dashboard/customer/');return}
 const [profileResult,proResult,notificationResult]=await Promise.all([
   overview?db.from('profiles').select('full_name').eq('id',user.id).maybeSingle():{},
-  view!=='notifications'?db.from('professionals').select('id,business_name,status,created_at').eq('owner_id',user.id).order('created_at',{ascending:false}).limit(20):{},
+  db.from('professionals').select('id,business_name,status,created_at').eq('owner_id',user.id).order('created_at',{ascending:false}).limit(20),
   view!=='profile'?db.from('notifications').select('title,body,created_at').eq('recipient_id',user.id).order('created_at',{ascending:false}).limit(8):{}
 ]);
 const {data:profile}=profileResult;
 const {data:pros,error:proError}=proResult;
 const {data:notifications,error:noticeError}=notificationResult;
 const current=pros?.find(item=>item.status==='approved')||pros?.[0];
+const logoUrl=await MushaWorkspace.businessLogo(db,user,current);
 const wallet=overview&&current?await db.from('credit_wallets').select('balance').eq('professional_id',current.id).maybeSingle():null;
 let draft={};try{draft=MushaProDraft.forAccount(user.id)}catch{}const hasProfile=!!pros?.length,hasDraft=!!draft.business_name;const name=(profile?.full_name||'').trim().split(' ')[0];
 const shell=E('div','business-shell business-shell--header');
@@ -52,23 +53,24 @@ if(hasDraft){const submit=E('button','business-action secondary','Submit saved b
 }catch(error){state(error.message||'Could not submit your business. Review the saved details and retry.',true);submit.disabled=false;return;}
 state('Your business profile was submitted for review.');render()};business.append(submit)}
 }else for(const p of pros){const row=E('div','business-profile-row'),info=E('div');add(info,E('strong',null,p.business_name),E('small',null,'Professional listing'));const badge=E('span','business-pill '+(p.status==='approved'?'approved':p.status==='pending'?'pending':''),p.status||'Pending');add(row,info,badge);business.append(row)}left.append(business);
-const previewPanel=panel('Business logo preview','Preview a JPG, PNG or WebP up to 5 MB on this device.');
-const upload=E('input');upload.type='file';upload.accept='image/jpeg,image/png,image/webp';upload.setAttribute('aria-label','Choose a business logo preview');
-const image=E('img','business-logo-preview');image.alt='Business logo preview';image.hidden=true;
+if(current){
+const preferences=panel('Services and coverage','Your registered trades automatically determine which customer requests you receive. Add more services or locations whenever your business expands.');
+const app=await db.from('business_applications').select('services,city,coverage,work_mode').eq('professional_id',current.id).maybeSingle();
+if(app.data){preferences.append(E('p',null,'Registered professions: '+app.data.services.join(', ')),E('p',null,app.data.city+' · '+app.data.coverage+' · '+app.data.work_mode));}
+preferences.append(link('Manage services and coverage','/dashboard/pro/tools/requests/#matching-preferences'));left.append(preferences);
+const previewPanel=panel('Company logo','Upload your company logo. It is saved to your account and displayed in your dashboard on every device. JPG, PNG or WebP, maximum 5 MB.');
+const upload=E('input');upload.type='file';upload.accept='image/jpeg,image/png,image/webp';upload.hidden=true;
+const image=E('img','business-logo-preview');image.alt='Company logo';image.hidden=!logoUrl;if(logoUrl)image.src=logoUrl;
+const choose=E('button','business-action',logoUrl?'Change company logo':'Upload company logo');choose.type='button';choose.onclick=()=>upload.click();
 const logoStatus=E('p');logoStatus.setAttribute('role','status');
-upload.onchange=()=>{
- const file=upload.files?.[0];if(!file)return;
- if(file.size>5*1024*1024||!['image/jpeg','image/png','image/webp'].includes(file.type)){
-   logoStatus.textContent='Choose a JPG, PNG or WebP up to 5 MB.';upload.value='';return;
- }
- const url=URL.createObjectURL(file);
- image.onload=()=>URL.revokeObjectURL(url);image.onerror=()=>{URL.revokeObjectURL(url);image.hidden=true;};
- image.src=url;image.hidden=false;logoStatus.textContent='';
-};
-previewPanel.append(upload,image,logoStatus);left.append(previewPanel);
+upload.onchange=async()=>{const file=upload.files?.[0];if(!file)return;if(file.size>5*1024*1024||!['image/jpeg','image/png','image/webp'].includes(file.type)){logoStatus.textContent='Choose a JPG, PNG or WebP up to 5 MB.';return;}
+choose.disabled=true;logoStatus.textContent='Saving company logo…';
+try{const result=await db.storage.from('business-logos').upload(user.id+'/'+current.id+'/logo',file,{upsert:true,contentType:file.type,cacheControl:'60'});if(result.error)throw result.error;await render();}catch(e){logoStatus.textContent=e.message||'Logo could not be saved.';}finally{choose.disabled=false;upload.value='';}};
+previewPanel.append(image,choose,upload,logoStatus);left.append(previewPanel);
+}
 }
 if(view==='notifications'){
 const updates=panel('Latest updates','Recent account and marketplace notifications');updates.id='notifications';if(noticeError)updates.append(E('p','business-panel-sub','Notifications are temporarily unavailable.'));else if(!notifications?.length){const empty=E('div','business-empty');add(empty,E('h3',null,'You’re all caught up'),E('p',null,'New updates about your account will appear here.'));updates.append(empty)}else for(const n of notifications){const item=E('div','business-profile-row'),body=E('div');add(body,E('strong',null,n.title||'Notification'),E('small',null,n.body||''));item.append(body);updates.append(item)}left.append(updates);
 }
-shell.append(MushaWorkspace.businessHeader(user,current?.business_name),main,MushaWorkspace.businessMobileNav());root.replaceChildren(shell);if(location.hash)document.getElementById(location.hash.slice(1))?.scrollIntoView()}
+shell.append(MushaWorkspace.businessHeader(user,current?.business_name,logoUrl),main,MushaWorkspace.businessMobileNav());root.replaceChildren(shell);if(location.hash)document.getElementById(location.hash.slice(1))?.scrollIntoView()}
 db.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT')authRedirect()});render().catch(e=>{MushaWorkspace.failure(root,'Unable to open your business dashboard. Please try again.')})})();

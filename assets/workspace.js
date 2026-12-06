@@ -81,7 +81,12 @@
     }
     return nav;
   }
-  function businessHeader(user,businessName){
+  async function businessLogo(db,user,pro){
+    if(!pro)return null;
+    const {data}=await db.storage.from('business-logos').createSignedUrl(user.id+'/'+pro.id+'/logo',3600);
+    return data?.signedUrl||null;
+  }
+  function businessHeader(user,businessName,logoUrl){
     const header=document.createElement('header');
     header.className='business-header';
     const brand=document.createElement('a');brand.className='business-header-brand';brand.href=root+'pro/';
@@ -95,9 +100,10 @@
     const colors=['#235a88','#235e45','#864216','#62417b','#17646a'];
     const hash=Array.from(user.id).reduce((total,character)=>(Math.imul(total,31)+character.charCodeAt(0))>>>0,0);
     initial.style.backgroundColor=colors[hash%colors.length];
+    if(logoUrl){const image=document.createElement('img');image.src=logoUrl;image.alt='Company logo';image.style.cssText='width:100%;height:100%;object-fit:cover;border-radius:50%';image.onload=()=>initial.replaceChildren(image);logo.src=logoUrl;logo.style.cssText='border-radius:50%;object-fit:cover';logo.onerror=()=>{logo.onerror=null;logo.src='/assets/logo.webp';};}
     const label=document.createElement('span');label.className='business-header-name';label.textContent=name;
     account.append(initial,label);header.append(brand,nav,account);
     return header;
   }
-  window.MushaWorkspace={tools,businessTools,signIn,failure,businessMobileNav,businessHeader};
+  window.MushaWorkspace={tools,businessTools,signIn,failure,businessMobileNav,businessHeader,businessLogo};
 })();

@@ -27,14 +27,15 @@ window.MushaMarket = (() => {
   }
   async function professional(root,db,pro) {
     const form=element('form');form.className='tools-panel';form.id='matching-preferences';
-    form.append(element('h2','Choose the requests you want to see'));
+    const settings=element('details');settings.append(element('summary','Manage services and coverage'));settings.open=location.hash==='#matching-preferences';
+    form.append(element('h2','Your matching preferences'),element('p','Your business profile sets your initial preferences automatically. Add or remove a service and location below.'));
     const service=field(form,'Service',select([...serviceFamilies,...services].map(s=>[s.slug,s.name])));
     const area=field(form,'Work location',select(places.map(p=>[p.slug,p.name+', '+p.province+' ('+p.district+')'])));
     service.onchange=()=>{
       area.querySelector('option[value="remote"]')?.remove();
       if(modes27[service.value]==='both'||serviceFamilies.find(item=>item.slug===service.value)?.remote) area.add(new Option('Remote · anywhere','remote'),1);
     };
-    root.append(form);
+    settings.append(form);root.append(settings);
     const prefs=element('div');form.append(prefs);
     async function refreshPreferences() {
       const {data,error}=await db.from('lead_preferences').select('service_slug,coverage').eq('professional_id',pro.id);
@@ -61,7 +62,7 @@ window.MushaMarket = (() => {
       location.reload();return 'Preference saved.';
     });
     try {await refreshPreferences();} catch {prefs.textContent='Saved preferences could not be loaded.';}
-    return businessFeed(root,db,pro);
+    const feed=element('div');root.prepend(feed);return businessFeed(feed,db,pro);
   }
 
   async function businessFeed(root,db,pro,view='leads') {
