@@ -60,3 +60,17 @@ main a.tile.pricing-photo-card{font-weight:550;line-height:1.35}
 main a.tile.pricing-image-failed{min-height:90px}
 @media(max-width:620px){main a.tile.pricing-photo-card{min-height:160px}main a.tile .pricing-card-photo{height:108px}}
 @media(prefers-reduced-motion:reduce){main a.tile.pricing-photo-card{transition:none}}
+
+/* MushaPros design-taste / animate pass: public marketplace */
+:root{--mp-motion-out:cubic-bezier(.23,1,.32,1);--mp-motion-fast:160ms;--mp-motion-enter:240ms}
+:where(a,button,input,select,textarea):focus-visible{outline:3px solid #ff9d1c;outline-offset:3px}
+:where(button,a):not([disabled]){touch-action:manipulation}
+:where(button,input,select,textarea){font:inherit}
+:where(.tile,.visual-card,.pricing-photo-card){transition:transform var(--mp-motion-enter) var(--mp-motion-out),box-shadow var(--mp-motion-enter) var(--mp-motion-out)}
+:where(button,.btn,.cta,.pro-cta){transition:transform var(--mp-motion-fast) var(--mp-motion-out),box-shadow var(--mp-motion-fast) var(--mp-motion-out),background-color var(--mp-motion-fast) ease}
+@media(hover:hover) and (pointer:fine){
+ :where(.tile,.visual-card,.pricing-photo-card):hover{transform:translateY(-2px)}
+ :where(button,.btn,.cta,.pro-cta):not(:disabled):hover{transform:translateY(-2px)}
+ :where(button,.btn,.cta,.pro-cta):not(:disabled):active{transform:translateY(0) scale(.98)}
+}
+@media(prefers-reduced-motion:reduce){:where(.tile,.visual-card,.pricing-photo-card,button,.btn,.cta,.pro-cta){transition:background-color 160ms ease,box-shadow 160ms ease!important;animation:none!important;transform:none!important}}
