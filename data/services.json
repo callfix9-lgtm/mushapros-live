@@ -1883,5 +1883,1731 @@
     "name": "Pet transport",
     "slug": "pet-transport",
     "category": "Pet services"
+  },
+  {
+    "name": "Adult literacy lessons",
+    "slug": "adult-literacy-lessons",
+    "category": "Tutoring and education",
+    "remote": true
+  },
+  {
+    "name": "After-school care",
+    "slug": "after-school-care",
+    "category": "Childcare and elder care",
+    "remote": false
+  },
+  {
+    "name": "Babysitting",
+    "slug": "babysitting",
+    "category": "Childcare and elder care",
+    "remote": false
+  },
+  {
+    "name": "Banner and billboard design",
+    "slug": "banner-and-billboard-design",
+    "category": "Printing and signage",
+    "remote": true
+  },
+  {
+    "name": "Battery replacement",
+    "slug": "battery-replacement",
+    "category": "Automotive services",
+    "remote": false
+  },
+  {
+    "name": "Beekeeping",
+    "slug": "beekeeping",
+    "category": "Agriculture and farming",
+    "remote": false
+  },
+  {
+    "name": "Borehole pump repairs",
+    "slug": "borehole-pump-repairs",
+    "category": "Plumbing and drainage",
+    "remote": false
+  },
+  {
+    "name": "Borehole siting",
+    "slug": "borehole-siting",
+    "category": "Agriculture and farming",
+    "remote": false
+  },
+  {
+    "name": "Bouncy castle hire",
+    "slug": "bouncy-castle-hire",
+    "category": "Events and weddings",
+    "remote": false
+  },
+  {
+    "name": "Braai and catering",
+    "slug": "braai-and-catering",
+    "category": "Food and baking",
+    "remote": false
+  },
+  {
+    "name": "Building maintenance",
+    "slug": "building-maintenance",
+    "category": "Construction and renovations",
+    "remote": false
+  },
+  {
+    "name": "Burglar bar installation",
+    "slug": "burglar-bar-installation",
+    "category": "Home maintenance and repairs",
+    "remote": false
+  },
+  {
+    "name": "Bus charter",
+    "slug": "bus-charter",
+    "category": "Transport and logistics",
+    "remote": false
+  },
+  {
+    "name": "Business bank account assistance",
+    "slug": "business-bank-account-assistance",
+    "category": "Business and accounting",
+    "remote": true
+  },
+  {
+    "name": "Business cards and flyers",
+    "slug": "business-cards-and-flyers",
+    "category": "Printing and signage",
+    "remote": false
+  },
+  {
+    "name": "Cambridge IGCSE tutoring",
+    "slug": "cambridge-igcse-tutoring",
+    "category": "Tutoring and education",
+    "remote": true
+  },
+  {
+    "name": "Car interior cleaning",
+    "slug": "car-interior-cleaning",
+    "category": "Cleaning and pest control",
+    "remote": false
+  },
+  {
+    "name": "Car wash",
+    "slug": "car-wash",
+    "category": "Automotive services",
+    "remote": false
+  },
+  {
+    "name": "CCTV and network cabling",
+    "slug": "cctv-and-network-cabling",
+    "category": "IT and software development",
+    "remote": false
+  },
+  {
+    "name": "Ceiling repairs",
+    "slug": "ceiling-repairs",
+    "category": "Construction and renovations",
+    "remote": false
+  },
+  {
+    "name": "Cement block making",
+    "slug": "cement-block-making",
+    "category": "Construction and renovations",
+    "remote": false
+  },
+  {
+    "name": "Chimney and flue repairs",
+    "slug": "chimney-and-flue-repairs",
+    "category": "Home maintenance and repairs",
+    "remote": false
+  },
+  {
+    "name": "Coding classes for kids",
+    "slug": "coding-classes-for-kids",
+    "category": "Tutoring and education",
+    "remote": true
+  },
+  {
+    "name": "Commissioner of oaths",
+    "slug": "commissioner-of-oaths",
+    "category": "Business and accounting",
+    "remote": true
+  },
+  {
+    "name": "Company registration",
+    "slug": "company-registration",
+    "category": "Business and accounting",
+    "remote": true
+  },
+  {
+    "name": "Cross-border transport",
+    "slug": "cross-border-transport",
+    "category": "Transport and logistics",
+    "remote": false
+  },
+  {
+    "name": "Curtain making",
+    "slug": "curtain-making",
+    "category": "Fashion and tailoring",
+    "remote": false
+  },
+  {
+    "name": "Custom cakes",
+    "slug": "custom-cakes",
+    "category": "Food and baking",
+    "remote": false
+  },
+  {
+    "name": "Customs clearing agent",
+    "slug": "customs-clearing-agent",
+    "category": "Business and accounting",
+    "remote": true
+  },
+  {
+    "name": "Decor hire",
+    "slug": "decor-hire",
+    "category": "Events and weddings",
+    "remote": false
+  },
+  {
+    "name": "Dreadlocks",
+    "slug": "dreadlocks",
+    "category": "Beauty and personal care",
+    "remote": false
+  },
+  {
+    "name": "Dressmaking",
+    "slug": "dressmaking",
+    "category": "Fashion and tailoring",
+    "remote": false
+  },
+  {
+    "name": "Driver hire",
+    "slug": "driver-hire",
+    "category": "Transport and logistics",
+    "remote": false
+  },
+  {
+    "name": "DStv and satellite installation",
+    "slug": "dstv-and-satellite-installation",
+    "category": "Home maintenance and repairs",
+    "remote": false
+  },
+  {
+    "name": "Elderly care",
+    "slug": "elderly-care",
+    "category": "Childcare and elder care",
+    "remote": false
+  },
+  {
+    "name": "Electric gate installation",
+    "slug": "electric-gate-installation",
+    "category": "Home maintenance and repairs",
+    "remote": false
+  },
+  {
+    "name": "Embroidery",
+    "slug": "embroidery",
+    "category": "Fashion and tailoring",
+    "remote": false
+  },
+  {
+    "name": "Engraving",
+    "slug": "engraving",
+    "category": "Printing and signage",
+    "remote": false
+  },
+  {
+    "name": "Farm labour hire",
+    "slug": "farm-labour-hire",
+    "category": "Agriculture and farming",
+    "remote": false
+  },
+  {
+    "name": "Fish farming support",
+    "slug": "fish-farming-support",
+    "category": "Agriculture and farming",
+    "remote": false
+  },
+  {
+    "name": "Food delivery",
+    "slug": "food-delivery",
+    "category": "Food and baking",
+    "remote": false
+  },
+  {
+    "name": "Fridge gas refill",
+    "slug": "fridge-gas-refill",
+    "category": "Home maintenance and repairs",
+    "remote": false
+  },
+  {
+    "name": "Fumigation",
+    "slug": "fumigation",
+    "category": "Cleaning and pest control",
+    "remote": false
+  },
+  {
+    "name": "Funeral services",
+    "slug": "funeral-services",
+    "category": "Events and weddings",
+    "remote": false
+  },
+  {
+    "name": "Gas installation",
+    "slug": "gas-installation",
+    "category": "Plumbing and drainage",
+    "remote": false
+  },
+  {
+    "name": "Gate fabrication",
+    "slug": "gate-fabrication",
+    "category": "Home maintenance and repairs",
+    "remote": false
+  },
+  {
+    "name": "Gearbox repairs",
+    "slug": "gearbox-repairs",
+    "category": "Automotive services",
+    "remote": false
+  },
+  {
+    "name": "Grade 7 tutoring",
+    "slug": "grade-7-tutoring",
+    "category": "Tutoring and education",
+    "remote": true
+  },
+  {
+    "name": "Grease trap cleaning",
+    "slug": "grease-trap-cleaning",
+    "category": "Plumbing and drainage",
+    "remote": false
+  },
+  {
+    "name": "Henna art",
+    "slug": "henna-art",
+    "category": "Beauty and personal care",
+    "remote": false
+  },
+  {
+    "name": "Home bakery orders",
+    "slug": "home-bakery-orders",
+    "category": "Food and baking",
+    "remote": false
+  },
+  {
+    "name": "Home nursing visits",
+    "slug": "home-nursing-visits",
+    "category": "Health and wellness",
+    "remote": false
+  },
+  {
+    "name": "Home schooling support",
+    "slug": "home-schooling-support",
+    "category": "Tutoring and education",
+    "remote": true
+  },
+  {
+    "name": "Horticulture consulting",
+    "slug": "horticulture-consulting",
+    "category": "Agriculture and farming",
+    "remote": true
+  },
+  {
+    "name": "Immigration and visa help",
+    "slug": "immigration-and-visa-help",
+    "category": "Legal and property services",
+    "remote": true
+  },
+  {
+    "name": "Interior design",
+    "slug": "interior-design",
+    "category": "Construction and renovations",
+    "remote": false
+  },
+  {
+    "name": "Inverter repairs",
+    "slug": "inverter-repairs",
+    "category": "Electrical and solar",
+    "remote": false
+  },
+  {
+    "name": "Kombi hire",
+    "slug": "kombi-hire",
+    "category": "Transport and logistics",
+    "remote": false
+  },
+  {
+    "name": "Laptop screen repairs",
+    "slug": "laptop-screen-repairs",
+    "category": "IT and software development",
+    "remote": false
+  },
+  {
+    "name": "Lawn treatment",
+    "slug": "lawn-treatment",
+    "category": "Gardening and landscaping",
+    "remote": false
+  },
+  {
+    "name": "Live band",
+    "slug": "live-band",
+    "category": "Events and weddings",
+    "remote": false
+  },
+  {
+    "name": "Lobola and traditional wedding coordination",
+    "slug": "lobola-and-traditional-wedding-coordination",
+    "category": "Events and weddings",
+    "remote": false
+  },
+  {
+    "name": "MC services",
+    "slug": "mc-services",
+    "category": "Events and weddings",
+    "remote": false
+  },
+  {
+    "name": "Mental wellness coaching",
+    "slug": "mental-wellness-coaching",
+    "category": "Health and wellness",
+    "remote": true
+  },
+  {
+    "name": "Midwifery",
+    "slug": "midwifery",
+    "category": "Health and wellness",
+    "remote": false
+  },
+  {
+    "name": "Mobile barber",
+    "slug": "mobile-barber",
+    "category": "Beauty and personal care",
+    "remote": false
+  },
+  {
+    "name": "Mobile mechanic",
+    "slug": "mobile-mechanic",
+    "category": "Automotive services",
+    "remote": false
+  },
+  {
+    "name": "Mobile money integration",
+    "slug": "mobile-money-integration",
+    "category": "IT and software development",
+    "remote": true
+  },
+  {
+    "name": "Motorbike delivery",
+    "slug": "motorbike-delivery",
+    "category": "Transport and logistics",
+    "remote": false
+  },
+  {
+    "name": "Nanny services",
+    "slug": "nanny-services",
+    "category": "Childcare and elder care",
+    "remote": false
+  },
+  {
+    "name": "Notary services",
+    "slug": "notary-services",
+    "category": "Legal and property services",
+    "remote": false
+  },
+  {
+    "name": "Phone repairs",
+    "slug": "phone-repairs",
+    "category": "IT and software development",
+    "remote": false
+  },
+  {
+    "name": "POS system setup",
+    "slug": "pos-system-setup",
+    "category": "IT and software development",
+    "remote": true
+  },
+  {
+    "name": "Prepaid meter faults",
+    "slug": "prepaid-meter-faults",
+    "category": "Electrical and solar",
+    "remote": false
+  },
+  {
+    "name": "Printer repairs",
+    "slug": "printer-repairs",
+    "category": "IT and software development",
+    "remote": false
+  },
+  {
+    "name": "Printing",
+    "slug": "printing",
+    "category": "Printing and signage",
+    "remote": false
+  },
+  {
+    "name": "Private chef",
+    "slug": "private-chef",
+    "category": "Food and baking",
+    "remote": false
+  },
+  {
+    "name": "Rainwater harvesting systems",
+    "slug": "rainwater-harvesting-systems",
+    "category": "Construction and renovations",
+    "remote": false
+  },
+  {
+    "name": "Roadworthy inspection",
+    "slug": "roadworthy-inspection",
+    "category": "Automotive services",
+    "remote": false
+  },
+  {
+    "name": "School uniforms",
+    "slug": "school-uniforms",
+    "category": "Fashion and tailoring",
+    "remote": false
+  },
+  {
+    "name": "Screen printing",
+    "slug": "screen-printing",
+    "category": "Printing and signage",
+    "remote": false
+  },
+  {
+    "name": "Septic and sewer cleaning",
+    "slug": "septic-and-sewer-cleaning",
+    "category": "Cleaning and pest control",
+    "remote": false
+  },
+  {
+    "name": "Shoe repair",
+    "slug": "shoe-repair",
+    "category": "Fashion and tailoring",
+    "remote": false
+  },
+  {
+    "name": "Shona language lessons",
+    "slug": "shona-language-lessons",
+    "category": "Tutoring and education",
+    "remote": true
+  },
+  {
+    "name": "Signwriting",
+    "slug": "signwriting",
+    "category": "Printing and signage",
+    "remote": false
+  },
+  {
+    "name": "Solar geyser installation",
+    "slug": "solar-geyser-installation",
+    "category": "Plumbing and drainage",
+    "remote": false
+  },
+  {
+    "name": "Solar panel cleaning",
+    "slug": "solar-panel-cleaning",
+    "category": "Electrical and solar",
+    "remote": false
+  },
+  {
+    "name": "Starlink and WiFi installation",
+    "slug": "starlink-and-wifi-installation",
+    "category": "Electrical and solar",
+    "remote": false
+  },
+  {
+    "name": "Steel fixing",
+    "slug": "steel-fixing",
+    "category": "Construction and renovations",
+    "remote": false
+  },
+  {
+    "name": "Stock feed supply",
+    "slug": "stock-feed-supply",
+    "category": "Agriculture and farming",
+    "remote": false
+  },
+  {
+    "name": "Stone masonry",
+    "slug": "stone-masonry",
+    "category": "Construction and renovations",
+    "remote": false
+  },
+  {
+    "name": "Suspension repairs",
+    "slug": "suspension-repairs",
+    "category": "Automotive services",
+    "remote": false
+  },
+  {
+    "name": "Tailoring",
+    "slug": "tailoring",
+    "category": "Fashion and tailoring",
+    "remote": false
+  },
+  {
+    "name": "Taxi services",
+    "slug": "taxi-services",
+    "category": "Transport and logistics",
+    "remote": false
+  },
+  {
+    "name": "Thatching",
+    "slug": "thatching",
+    "category": "Construction and renovations",
+    "remote": false
+  },
+  {
+    "name": "Title deeds assistance",
+    "slug": "title-deeds-assistance",
+    "category": "Legal and property services",
+    "remote": false
+  },
+  {
+    "name": "Traditional attire",
+    "slug": "traditional-attire",
+    "category": "Fashion and tailoring",
+    "remote": false
+  },
+  {
+    "name": "Tree planting",
+    "slug": "tree-planting",
+    "category": "Gardening and landscaping",
+    "remote": false
+  },
+  {
+    "name": "TV wall mounting",
+    "slug": "tv-wall-mounting",
+    "category": "Home maintenance and repairs",
+    "remote": false
+  },
+  {
+    "name": "Upholstery",
+    "slug": "upholstery",
+    "category": "Home maintenance and repairs",
+    "remote": false
+  },
+  {
+    "name": "Vegetable garden setup",
+    "slug": "vegetable-garden-setup",
+    "category": "Gardening and landscaping",
+    "remote": false
+  },
+  {
+    "name": "Vehicle tracking installation",
+    "slug": "vehicle-tracking-installation",
+    "category": "Automotive services",
+    "remote": false
+  },
+  {
+    "name": "Voltage stabiliser installation",
+    "slug": "voltage-stabiliser-installation",
+    "category": "Electrical and solar",
+    "remote": false
+  },
+  {
+    "name": "Water filtration systems",
+    "slug": "water-filtration-systems",
+    "category": "Plumbing and drainage",
+    "remote": false
+  },
+  {
+    "name": "Waxing",
+    "slug": "waxing",
+    "category": "Beauty and personal care",
+    "remote": false
+  },
+  {
+    "name": "Weaves and wig installation",
+    "slug": "weaves-and-wig-installation",
+    "category": "Beauty and personal care",
+    "remote": false
+  },
+  {
+    "name": "ZIMRA tax returns",
+    "slug": "zimra-tax-returns",
+    "category": "Business and accounting",
+    "remote": true
+  },
+  {
+    "name": "ZIMSEC exam preparation",
+    "slug": "zimsec-exam-preparation",
+    "category": "Tutoring and education",
+    "remote": true
+  },
+  {
+    "name": "Mine surveying",
+    "slug": "mine-surveying",
+    "category": "Mining and industrial engineering",
+    "remote": false,
+    "review_required": true
+  },
+  {
+    "name": "Geological consulting",
+    "slug": "geological-consulting",
+    "category": "Mining and industrial engineering",
+    "remote": false,
+    "review_required": true
+  },
+  {
+    "name": "Mineral exploration",
+    "slug": "mineral-exploration",
+    "category": "Mining and industrial engineering",
+    "remote": false,
+    "review_required": true
+  },
+  {
+    "name": "Mining equipment repairs",
+    "slug": "mining-equipment-repairs",
+    "category": "Mining and industrial engineering",
+    "remote": false,
+    "review_required": true
+  },
+  {
+    "name": "Conveyor maintenance",
+    "slug": "conveyor-maintenance",
+    "category": "Mining and industrial engineering",
+    "remote": false,
+    "review_required": true
+  },
+  {
+    "name": "Crusher maintenance",
+    "slug": "crusher-maintenance",
+    "category": "Mining and industrial engineering",
+    "remote": false,
+    "review_required": true
+  },
+  {
+    "name": "Industrial automation",
+    "slug": "industrial-automation",
+    "category": "Mining and industrial engineering",
+    "remote": false,
+    "review_required": true
+  },
+  {
+    "name": "Hydraulic repairs",
+    "slug": "hydraulic-repairs",
+    "category": "Mining and industrial engineering",
+    "remote": false,
+    "review_required": true
+  },
+  {
+    "name": "Pneumatic repairs",
+    "slug": "pneumatic-repairs",
+    "category": "Mining and industrial engineering",
+    "remote": false,
+    "review_required": true
+  },
+  {
+    "name": "Mechanical engineering",
+    "slug": "mechanical-engineering",
+    "category": "Mining and industrial engineering",
+    "remote": false,
+    "review_required": true
+  },
+  {
+    "name": "Industrial electrical maintenance",
+    "slug": "industrial-electrical-maintenance",
+    "category": "Mining and industrial engineering",
+    "remote": false,
+    "review_required": true
+  },
+  {
+    "name": "Industrial refrigeration",
+    "slug": "industrial-refrigeration",
+    "category": "Mining and industrial engineering",
+    "remote": false,
+    "review_required": true
+  },
+  {
+    "name": "Forklift servicing",
+    "slug": "forklift-servicing",
+    "category": "Mining and industrial engineering",
+    "remote": false,
+    "review_required": true
+  },
+  {
+    "name": "Non-destructive testing",
+    "slug": "non-destructive-testing",
+    "category": "Mining and industrial engineering",
+    "remote": false,
+    "review_required": true
+  },
+  {
+    "name": "Industrial calibration",
+    "slug": "industrial-calibration",
+    "category": "Mining and industrial engineering",
+    "remote": false,
+    "review_required": true
+  },
+  {
+    "name": "Structural engineering",
+    "slug": "structural-engineering",
+    "category": "Construction and renovations",
+    "remote": false,
+    "review_required": true
+  },
+  {
+    "name": "Civil engineering",
+    "slug": "civil-engineering",
+    "category": "Construction and renovations",
+    "remote": false,
+    "review_required": true
+  },
+  {
+    "name": "Geotechnical engineering",
+    "slug": "geotechnical-engineering",
+    "category": "Construction and renovations",
+    "remote": false,
+    "review_required": true
+  },
+  {
+    "name": "Road construction",
+    "slug": "road-construction",
+    "category": "Construction and renovations",
+    "remote": false,
+    "review_required": true
+  },
+  {
+    "name": "Asphalt surfacing",
+    "slug": "asphalt-surfacing",
+    "category": "Construction and renovations",
+    "remote": false,
+    "review_required": true
+  },
+  {
+    "name": "Land surveying",
+    "slug": "land-surveying",
+    "category": "Construction and renovations",
+    "remote": false,
+    "review_required": true
+  },
+  {
+    "name": "Aluminium fabrication",
+    "slug": "aluminium-fabrication",
+    "category": "Construction and renovations",
+    "remote": false,
+    "review_required": true
+  },
+  {
+    "name": "Shopfront installation",
+    "slug": "shopfront-installation",
+    "category": "Construction and renovations",
+    "remote": false,
+    "review_required": true
+  },
+  {
+    "name": "Epoxy flooring",
+    "slug": "epoxy-flooring",
+    "category": "Construction and renovations",
+    "remote": false,
+    "review_required": true
+  },
+  {
+    "name": "Damp-proofing",
+    "slug": "damp-proofing",
+    "category": "Construction and renovations",
+    "remote": false,
+    "review_required": true
+  },
+  {
+    "name": "Swimming pool leak detection",
+    "slug": "swimming-pool-leak-detection",
+    "category": "Construction and renovations",
+    "remote": false,
+    "review_required": true
+  },
+  {
+    "name": "Lift maintenance",
+    "slug": "lift-maintenance",
+    "category": "Construction and renovations",
+    "remote": false,
+    "review_required": true
+  },
+  {
+    "name": "Escalator maintenance",
+    "slug": "escalator-maintenance",
+    "category": "Construction and renovations",
+    "remote": false,
+    "review_required": true
+  },
+  {
+    "name": "Snagging inspections",
+    "slug": "snagging-inspections",
+    "category": "Construction and renovations",
+    "remote": false,
+    "review_required": true
+  },
+  {
+    "name": "AI chatbot development",
+    "slug": "ai-chatbot-development",
+    "category": "IT and software development",
+    "remote": true
+  },
+  {
+    "name": "AI automation",
+    "slug": "ai-automation",
+    "category": "IT and software development",
+    "remote": true
+  },
+  {
+    "name": "AI consulting",
+    "slug": "ai-consulting",
+    "category": "IT and software development",
+    "remote": true
+  },
+  {
+    "name": "Machine learning development",
+    "slug": "machine-learning-development",
+    "category": "IT and software development",
+    "remote": true
+  },
+  {
+    "name": "Game development",
+    "slug": "game-development",
+    "category": "IT and software development",
+    "remote": true
+  },
+  {
+    "name": "Blockchain development",
+    "slug": "blockchain-development",
+    "category": "IT and software development",
+    "remote": true
+  },
+  {
+    "name": "Penetration testing",
+    "slug": "penetration-testing",
+    "category": "IT and software development",
+    "remote": true
+  },
+  {
+    "name": "DevOps consulting",
+    "slug": "devops-consulting",
+    "category": "IT and software development",
+    "remote": true
+  },
+  {
+    "name": "Robotic process automation",
+    "slug": "robotic-process-automation",
+    "category": "IT and software development",
+    "remote": true
+  },
+  {
+    "name": "Domain registration assistance",
+    "slug": "domain-registration-assistance",
+    "category": "IT and software development",
+    "remote": true
+  },
+  {
+    "name": "Web hosting management",
+    "slug": "web-hosting-management",
+    "category": "IT and software development",
+    "remote": true
+  },
+  {
+    "name": "Smart home automation",
+    "slug": "smart-home-automation",
+    "category": "IT and software development",
+    "remote": false
+  },
+  {
+    "name": "Database administration",
+    "slug": "database-administration",
+    "category": "IT and software development",
+    "remote": true
+  },
+  {
+    "name": "3D modelling",
+    "slug": "3d-modelling",
+    "category": "IT and software development",
+    "remote": true
+  },
+  {
+    "name": "3D printing",
+    "slug": "3d-printing",
+    "category": "IT and software development",
+    "remote": false
+  },
+  {
+    "name": "Social work",
+    "slug": "social-work",
+    "category": "Health and wellness",
+    "remote": true,
+    "review_required": true
+  },
+  {
+    "name": "Marriage counselling",
+    "slug": "marriage-counselling",
+    "category": "Health and wellness",
+    "remote": true,
+    "review_required": true
+  },
+  {
+    "name": "Addiction counselling",
+    "slug": "addiction-counselling",
+    "category": "Health and wellness",
+    "remote": true,
+    "review_required": true
+  },
+  {
+    "name": "Grief counselling",
+    "slug": "grief-counselling",
+    "category": "Health and wellness",
+    "remote": true,
+    "review_required": true
+  },
+  {
+    "name": "Disability support",
+    "slug": "disability-support",
+    "category": "Health and wellness",
+    "remote": false,
+    "review_required": true
+  },
+  {
+    "name": "Rehabilitation support",
+    "slug": "rehabilitation-support",
+    "category": "Health and wellness",
+    "remote": false,
+    "review_required": true
+  },
+  {
+    "name": "Audiology",
+    "slug": "audiology",
+    "category": "Health and wellness",
+    "remote": false,
+    "review_required": true
+  },
+  {
+    "name": "Optometry",
+    "slug": "optometry",
+    "category": "Health and wellness",
+    "remote": false,
+    "review_required": true
+  },
+  {
+    "name": "Dentistry",
+    "slug": "dentistry",
+    "category": "Health and wellness",
+    "remote": false,
+    "review_required": true
+  },
+  {
+    "name": "Medical laboratory services",
+    "slug": "medical-laboratory-services",
+    "category": "Health and wellness",
+    "remote": false,
+    "review_required": true
+  },
+  {
+    "name": "Medical equipment servicing",
+    "slug": "medical-equipment-servicing",
+    "category": "Health and wellness",
+    "remote": false,
+    "review_required": true
+  },
+  {
+    "name": "Medical consultations",
+    "slug": "medical-consultations",
+    "category": "Health and wellness",
+    "remote": false,
+    "review_required": true
+  },
+  {
+    "name": "Non-emergency patient transport",
+    "slug": "non-emergency-patient-transport",
+    "category": "Health and wellness",
+    "remote": false,
+    "review_required": true
+  },
+  {
+    "name": "Family law",
+    "slug": "family-law",
+    "category": "Legal and property services",
+    "remote": true,
+    "review_required": true
+  },
+  {
+    "name": "Divorce consultation",
+    "slug": "divorce-consultation",
+    "category": "Legal and property services",
+    "remote": true,
+    "review_required": true
+  },
+  {
+    "name": "Employment law",
+    "slug": "employment-law",
+    "category": "Legal and property services",
+    "remote": true,
+    "review_required": true
+  },
+  {
+    "name": "Criminal defence",
+    "slug": "criminal-defence",
+    "category": "Legal and property services",
+    "remote": true,
+    "review_required": true
+  },
+  {
+    "name": "Intellectual property law",
+    "slug": "intellectual-property-law",
+    "category": "Legal and property services",
+    "remote": true,
+    "review_required": true
+  },
+  {
+    "name": "Commercial litigation",
+    "slug": "commercial-litigation",
+    "category": "Legal and property services",
+    "remote": true,
+    "review_required": true
+  },
+  {
+    "name": "Labour dispute resolution",
+    "slug": "labour-dispute-resolution",
+    "category": "Legal and property services",
+    "remote": true,
+    "review_required": true
+  },
+  {
+    "name": "Debt recovery",
+    "slug": "debt-recovery",
+    "category": "Legal and property services",
+    "remote": true,
+    "review_required": true
+  },
+  {
+    "name": "Trust administration",
+    "slug": "trust-administration",
+    "category": "Legal and property services",
+    "remote": true,
+    "review_required": true
+  },
+  {
+    "name": "Trademark registration",
+    "slug": "trademark-registration",
+    "category": "Legal and property services",
+    "remote": true,
+    "review_required": true
+  },
+  {
+    "name": "Patent assistance",
+    "slug": "patent-assistance",
+    "category": "Legal and property services",
+    "remote": true,
+    "review_required": true
+  },
+  {
+    "name": "Insurance brokerage",
+    "slug": "insurance-brokerage",
+    "category": "Financial and insurance services",
+    "remote": true,
+    "review_required": true
+  },
+  {
+    "name": "Financial planning",
+    "slug": "financial-planning",
+    "category": "Financial and insurance services",
+    "remote": true,
+    "review_required": true
+  },
+  {
+    "name": "Mortgage assistance",
+    "slug": "mortgage-assistance",
+    "category": "Financial and insurance services",
+    "remote": true,
+    "review_required": true
+  },
+  {
+    "name": "Pension consulting",
+    "slug": "pension-consulting",
+    "category": "Financial and insurance services",
+    "remote": true,
+    "review_required": true
+  },
+  {
+    "name": "Investment consulting",
+    "slug": "investment-consulting",
+    "category": "Financial and insurance services",
+    "remote": true,
+    "review_required": true
+  },
+  {
+    "name": "Credit counselling",
+    "slug": "credit-counselling",
+    "category": "Financial and insurance services",
+    "remote": true,
+    "review_required": true
+  },
+  {
+    "name": "Forensic accounting",
+    "slug": "forensic-accounting",
+    "category": "Financial and insurance services",
+    "remote": true,
+    "review_required": true
+  },
+  {
+    "name": "Risk management",
+    "slug": "risk-management",
+    "category": "Financial and insurance services",
+    "remote": true,
+    "review_required": true
+  },
+  {
+    "name": "Financial modelling",
+    "slug": "financial-modelling",
+    "category": "Financial and insurance services",
+    "remote": true,
+    "review_required": true
+  },
+  {
+    "name": "Insurance claims assistance",
+    "slug": "insurance-claims-assistance",
+    "category": "Financial and insurance services",
+    "remote": true,
+    "review_required": true
+  },
+  {
+    "name": "Tour guiding",
+    "slug": "tour-guiding",
+    "category": "Tourism and hospitality",
+    "remote": false
+  },
+  {
+    "name": "Safari guiding",
+    "slug": "safari-guiding",
+    "category": "Tourism and hospitality",
+    "remote": false,
+    "review_required": true
+  },
+  {
+    "name": "Travel agency services",
+    "slug": "travel-agency-services",
+    "category": "Tourism and hospitality",
+    "remote": true
+  },
+  {
+    "name": "Itinerary planning",
+    "slug": "itinerary-planning",
+    "category": "Tourism and hospitality",
+    "remote": true
+  },
+  {
+    "name": "Accommodation booking assistance",
+    "slug": "accommodation-booking-assistance",
+    "category": "Tourism and hospitality",
+    "remote": true
+  },
+  {
+    "name": "Car rental",
+    "slug": "car-rental",
+    "category": "Tourism and hospitality",
+    "remote": false
+  },
+  {
+    "name": "Chauffeur services",
+    "slug": "chauffeur-services",
+    "category": "Tourism and hospitality",
+    "remote": false
+  },
+  {
+    "name": "Hotel management consulting",
+    "slug": "hotel-management-consulting",
+    "category": "Tourism and hospitality",
+    "remote": true
+  },
+  {
+    "name": "Hospitality training",
+    "slug": "hospitality-training",
+    "category": "Tourism and hospitality",
+    "remote": true
+  },
+  {
+    "name": "Holiday property management",
+    "slug": "holiday-property-management",
+    "category": "Tourism and hospitality",
+    "remote": false
+  },
+  {
+    "name": "Concierge services",
+    "slug": "concierge-services",
+    "category": "Tourism and hospitality",
+    "remote": false
+  },
+  {
+    "name": "Fire hydrant installation",
+    "slug": "fire-hydrant-installation",
+    "category": "Fire protection and safety",
+    "remote": false,
+    "review_required": true
+  },
+  {
+    "name": "Fire hydrant maintenance",
+    "slug": "fire-hydrant-maintenance",
+    "category": "Fire protection and safety",
+    "remote": false,
+    "review_required": true
+  },
+  {
+    "name": "Fire extinguisher servicing",
+    "slug": "fire-extinguisher-servicing",
+    "category": "Fire protection and safety",
+    "remote": false,
+    "review_required": true
+  },
+  {
+    "name": "Fire alarm installation",
+    "slug": "fire-alarm-installation",
+    "category": "Fire protection and safety",
+    "remote": false,
+    "review_required": true
+  },
+  {
+    "name": "Sprinkler system installation",
+    "slug": "sprinkler-system-installation",
+    "category": "Fire protection and safety",
+    "remote": false,
+    "review_required": true
+  },
+  {
+    "name": "Fire risk assessments",
+    "slug": "fire-risk-assessments",
+    "category": "Fire protection and safety",
+    "remote": false,
+    "review_required": true
+  },
+  {
+    "name": "Emergency evacuation planning",
+    "slug": "emergency-evacuation-planning",
+    "category": "Fire protection and safety",
+    "remote": false,
+    "review_required": true
+  },
+  {
+    "name": "First-aid training",
+    "slug": "first-aid-training",
+    "category": "Fire protection and safety",
+    "remote": false,
+    "review_required": true
+  },
+  {
+    "name": "Fire suppression system maintenance",
+    "slug": "fire-suppression-system-maintenance",
+    "category": "Fire protection and safety",
+    "remote": false,
+    "review_required": true
+  },
+  {
+    "name": "Rubble removal",
+    "slug": "rubble-removal",
+    "category": "Waste and environmental services",
+    "remote": false
+  },
+  {
+    "name": "Skip hire",
+    "slug": "skip-hire",
+    "category": "Waste and environmental services",
+    "remote": false
+  },
+  {
+    "name": "Commercial waste collection",
+    "slug": "commercial-waste-collection",
+    "category": "Waste and environmental services",
+    "remote": false
+  },
+  {
+    "name": "Recycling collection",
+    "slug": "recycling-collection",
+    "category": "Waste and environmental services",
+    "remote": false
+  },
+  {
+    "name": "Electronic waste disposal",
+    "slug": "electronic-waste-disposal",
+    "category": "Waste and environmental services",
+    "remote": false
+  },
+  {
+    "name": "Scrap metal collection",
+    "slug": "scrap-metal-collection",
+    "category": "Waste and environmental services",
+    "remote": false
+  },
+  {
+    "name": "Environmental impact assessments",
+    "slug": "environmental-impact-assessments",
+    "category": "Waste and environmental services",
+    "remote": false,
+    "review_required": true
+  },
+  {
+    "name": "Medical waste collection",
+    "slug": "medical-waste-collection",
+    "category": "Waste and environmental services",
+    "remote": false,
+    "review_required": true
+  },
+  {
+    "name": "Industrial waste management",
+    "slug": "industrial-waste-management",
+    "category": "Waste and environmental services",
+    "remote": false,
+    "review_required": true
+  },
+  {
+    "name": "Water quality testing",
+    "slug": "water-quality-testing",
+    "category": "Waste and environmental services",
+    "remote": false,
+    "review_required": true
+  },
+  {
+    "name": "Music production",
+    "slug": "music-production",
+    "category": "Entertainment and creative services",
+    "remote": true
+  },
+  {
+    "name": "Studio recording",
+    "slug": "studio-recording",
+    "category": "Entertainment and creative services",
+    "remote": false
+  },
+  {
+    "name": "Voice-over services",
+    "slug": "voice-over-services",
+    "category": "Entertainment and creative services",
+    "remote": true
+  },
+  {
+    "name": "Singing performances",
+    "slug": "singing-performances",
+    "category": "Entertainment and creative services",
+    "remote": false
+  },
+  {
+    "name": "Dance performances",
+    "slug": "dance-performances",
+    "category": "Entertainment and creative services",
+    "remote": false
+  },
+  {
+    "name": "Comedy performances",
+    "slug": "comedy-performances",
+    "category": "Entertainment and creative services",
+    "remote": false
+  },
+  {
+    "name": "Acting services",
+    "slug": "acting-services",
+    "category": "Entertainment and creative services",
+    "remote": false
+  },
+  {
+    "name": "Motivational speaking",
+    "slug": "motivational-speaking",
+    "category": "Entertainment and creative services",
+    "remote": true
+  },
+  {
+    "name": "Acting lessons",
+    "slug": "acting-lessons",
+    "category": "Entertainment and creative services",
+    "remote": true
+  },
+  {
+    "name": "Singing lessons",
+    "slug": "singing-lessons",
+    "category": "Entertainment and creative services",
+    "remote": true
+  },
+  {
+    "name": "Podcast production",
+    "slug": "podcast-production",
+    "category": "Entertainment and creative services",
+    "remote": true
+  },
+  {
+    "name": "Sound engineering",
+    "slug": "sound-engineering",
+    "category": "Entertainment and creative services",
+    "remote": false
+  },
+  {
+    "name": "Musical instrument repairs",
+    "slug": "musical-instrument-repairs",
+    "category": "Entertainment and creative services",
+    "remote": false
+  },
+  {
+    "name": "Excavator hire",
+    "slug": "excavator-hire",
+    "category": "Equipment hire and logistics",
+    "remote": false
+  },
+  {
+    "name": "Bulldozer hire",
+    "slug": "bulldozer-hire",
+    "category": "Equipment hire and logistics",
+    "remote": false
+  },
+  {
+    "name": "Crane hire",
+    "slug": "crane-hire",
+    "category": "Equipment hire and logistics",
+    "remote": false,
+    "review_required": true
+  },
+  {
+    "name": "Forklift hire",
+    "slug": "forklift-hire",
+    "category": "Equipment hire and logistics",
+    "remote": false
+  },
+  {
+    "name": "Concrete mixer hire",
+    "slug": "concrete-mixer-hire",
+    "category": "Equipment hire and logistics",
+    "remote": false
+  },
+  {
+    "name": "Generator hire",
+    "slug": "generator-hire",
+    "category": "Equipment hire and logistics",
+    "remote": false
+  },
+  {
+    "name": "Compressor hire",
+    "slug": "compressor-hire",
+    "category": "Equipment hire and logistics",
+    "remote": false
+  },
+  {
+    "name": "Power tool hire",
+    "slug": "power-tool-hire",
+    "category": "Equipment hire and logistics",
+    "remote": false
+  },
+  {
+    "name": "Welding machine hire",
+    "slug": "welding-machine-hire",
+    "category": "Equipment hire and logistics",
+    "remote": false
+  },
+  {
+    "name": "Warehouse storage",
+    "slug": "warehouse-storage",
+    "category": "Equipment hire and logistics",
+    "remote": false
+  },
+  {
+    "name": "Household storage",
+    "slug": "household-storage",
+    "category": "Equipment hire and logistics",
+    "remote": false
+  },
+  {
+    "name": "Cold storage",
+    "slug": "cold-storage",
+    "category": "Equipment hire and logistics",
+    "remote": false
+  },
+  {
+    "name": "Freight forwarding",
+    "slug": "freight-forwarding",
+    "category": "Equipment hire and logistics",
+    "remote": true
+  },
+  {
+    "name": "Personal shopping",
+    "slug": "personal-shopping",
+    "category": "Personal and everyday assistance",
+    "remote": false
+  },
+  {
+    "name": "Errand running",
+    "slug": "errand-running",
+    "category": "Personal and everyday assistance",
+    "remote": false
+  },
+  {
+    "name": "Queue assistance",
+    "slug": "queue-assistance",
+    "category": "Personal and everyday assistance",
+    "remote": false
+  },
+  {
+    "name": "Grocery shopping assistance",
+    "slug": "grocery-shopping-assistance",
+    "category": "Personal and everyday assistance",
+    "remote": false
+  },
+  {
+    "name": "CV writing",
+    "slug": "cv-writing",
+    "category": "Personal and everyday assistance",
+    "remote": true
+  },
+  {
+    "name": "Career coaching",
+    "slug": "career-coaching",
+    "category": "Personal and everyday assistance",
+    "remote": true
+  },
+  {
+    "name": "Interview coaching",
+    "slug": "interview-coaching",
+    "category": "Personal and everyday assistance",
+    "remote": true
+  },
+  {
+    "name": "House sitting",
+    "slug": "house-sitting",
+    "category": "Personal and everyday assistance",
+    "remote": false
+  },
+  {
+    "name": "Personal organization",
+    "slug": "personal-organization",
+    "category": "Personal and everyday assistance",
+    "remote": false
+  },
+  {
+    "name": "Dry cleaning",
+    "slug": "dry-cleaning",
+    "category": "Personal and everyday assistance",
+    "remote": false
+  },
+  {
+    "name": "Ironing",
+    "slug": "ironing",
+    "category": "Personal and everyday assistance",
+    "remote": false
+  },
+  {
+    "name": "Bicycle repairs",
+    "slug": "bicycle-repairs",
+    "category": "Personal and everyday assistance",
+    "remote": false
+  },
+  {
+    "name": "Watch repairs",
+    "slug": "watch-repairs",
+    "category": "Personal and everyday assistance",
+    "remote": false
+  },
+  {
+    "name": "Jewellery repairs",
+    "slug": "jewellery-repairs",
+    "category": "Personal and everyday assistance",
+    "remote": false
+  },
+  {
+    "name": "Crop harvesting",
+    "slug": "crop-harvesting",
+    "category": "Agriculture and farming",
+    "remote": false
+  },
+  {
+    "name": "Land ploughing",
+    "slug": "land-ploughing",
+    "category": "Agriculture and farming",
+    "remote": false
+  },
+  {
+    "name": "Combine harvester hire",
+    "slug": "combine-harvester-hire",
+    "category": "Agriculture and farming",
+    "remote": false
+  },
+  {
+    "name": "Livestock vaccinations",
+    "slug": "livestock-vaccinations",
+    "category": "Agriculture and farming",
+    "remote": false,
+    "review_required": true
+  },
+  {
+    "name": "Livestock transport",
+    "slug": "livestock-transport",
+    "category": "Agriculture and farming",
+    "remote": false
+  },
+  {
+    "name": "Dairy farming consulting",
+    "slug": "dairy-farming-consulting",
+    "category": "Agriculture and farming",
+    "remote": true
+  },
+  {
+    "name": "Tobacco curing equipment maintenance",
+    "slug": "tobacco-curing-equipment-maintenance",
+    "category": "Agriculture and farming",
+    "remote": false
+  },
+  {
+    "name": "Veterinary farm visits",
+    "slug": "veterinary-farm-visits",
+    "category": "Agriculture and farming",
+    "remote": false,
+    "review_required": true
+  },
+  {
+    "name": "Agricultural drone surveying",
+    "slug": "agricultural-drone-surveying",
+    "category": "Agriculture and farming",
+    "remote": false,
+    "review_required": true
+  },
+  {
+    "name": "Farm management",
+    "slug": "farm-management",
+    "category": "Agriculture and farming",
+    "remote": false
+  },
+  {
+    "name": "Grain milling",
+    "slug": "grain-milling",
+    "category": "Agriculture and farming",
+    "remote": false
+  },
+  {
+    "name": "Cat grooming",
+    "slug": "cat-grooming",
+    "category": "Pet services",
+    "remote": false
+  },
+  {
+    "name": "Pet daycare",
+    "slug": "pet-daycare",
+    "category": "Pet services",
+    "remote": false
+  },
+  {
+    "name": "Aquarium maintenance",
+    "slug": "aquarium-maintenance",
+    "category": "Pet services",
+    "remote": false
+  },
+  {
+    "name": "Pet behavioural consulting",
+    "slug": "pet-behavioural-consulting",
+    "category": "Pet services",
+    "remote": false
+  },
+  {
+    "name": "Mobile veterinary services",
+    "slug": "mobile-veterinary-services",
+    "category": "Pet services",
+    "remote": false,
+    "review_required": true
+  },
+  {
+    "name": "Pet waste removal",
+    "slug": "pet-waste-removal",
+    "category": "Pet services",
+    "remote": false
+  },
+  {
+    "name": "Pet relocation",
+    "slug": "pet-relocation",
+    "category": "Pet services",
+    "remote": false
   }
 ]
