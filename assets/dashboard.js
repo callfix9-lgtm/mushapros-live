@@ -18,16 +18,17 @@ const pretty=s=>(s||'pending').replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCas
 const date=s=>{try{return new Date(s).toLocaleDateString('en-ZW',{day:'numeric',month:'short',year:'numeric'})}catch{return ''}};
 const panel=(title,subtitle)=>{const p=make('section','panel');add(p,make('h2',null,title));if(subtitle)add(p,make('p','panel-sub',subtitle));return p};
 async function load(){try{
-const {data:{user},error:authError}=await db.auth.getUser();if(user)await db.rpc('market_workspace',{action:'reminders'}).catch(()=>{});if(authError||!user){if(!user&&(!authError||authError.name==='AuthSessionMissingError'||authError.status===401)){navigate();return}throw authError}
-startMarketActivity(db);if(!user.email_confirmed_at){MushaWorkspace.failure(status,'Please confirm your email to open your dashboard.',false);return}
-if(user.user_metadata?.account_type==='pro'){location.replace('/dashboard/pro/');return}
+const {data:{user},error:authError}=await db.auth.getUser();if(authError||!user){if(!user&&(!authError||authError.name==='AuthSessionMissingError'||authError.status===401)){navigate();return}throw authError}
+try{startMarketActivity(db);}catch(e){console.warn('Activity tracking unavailable',e);}if(!user.email_confirmed_at){MushaWorkspace.failure(status,'Please confirm your email to open your dashboard.',false);return}
+
+const safe=async task=>{try{return await Promise.race([task,new Promise(resolve=>setTimeout(()=>resolve({error:{message:'Connection timed out. Refresh to retry.'}}),12000))]);}catch(e){return {error:e};}};
 const [pr,jr,nr]=await Promise.all([
-overview?db.from('profiles').select('full_name,phone').eq('id',user.id).maybeSingle():{},
-overview||view==='requests'?db.from('jobs').select('id,title,requested_service,status,created_at,service_slug,town_slug').eq('customer_id',user.id).order('created_at',{ascending:false}).limit(30):{},
-overview||view==='notifications'?db.from('notifications').select('title,body,created_at').eq('recipient_id',user.id).order('created_at',{ascending:false}).limit(8):{}
+overview?safe(db.from('profiles').select('full_name,phone').eq('id',user.id).maybeSingle()):{},
+overview||view==='requests'?safe(db.from('jobs').select('id,title,requested_service,status,created_at,service_slug,town_slug').eq('customer_id',user.id).order('created_at',{ascending:false}).limit(30)): {},
+overview||view==='notifications'?safe(db.from('notifications').select('title,body,created_at').eq('recipient_id',user.id).order('created_at',{ascending:false}).limit(8)): {}
 ]);
 const name=(pr.data?.full_name||'').trim().split(' ')[0],jobs=jr.data||[],notifications=nr.data||[];
-status.hidden=true;root.replaceChildren();
+root.replaceChildren();
 const shell=make('div','customer-shell'),side=make('aside','customer-sidebar'),content=make('div','customer-main');
 const brand=link('','/','sidebar-brand');const logo=make('img','brand-logo');logo.src='/assets/logo.webp';logo.alt='MushaPros logo';add(brand,logo,make('span',null,'MushaPros'));add(side,brand,make('span','sidebar-kicker','CUSTOMER SPACE'));
 const nav=make('nav','sidebar-nav');
@@ -76,8 +77,9 @@ else {
  }
 }
 const footer=make('div','customer-footer','MushaPros · Built for Zimbabwe · Your everyday services marketplace');content.append(footer);
-shell.append(side,content);root.append(shell);
+shell.append(side,content);root.append(shell);status.hidden=true;
+Promise.resolve().then(()=>db.rpc('market_workspace',{action:'reminders'})).catch(()=>{});
 if(view==='settings')Promise.resolve().then(()=>window.MushaWorkspaceSettings.contact(settings,db,user)).catch(()=>settings.append(make('p','error-text','Contact details unavailable. Refresh to retry.')));
 if(view==='requests')Promise.resolve().then(()=>window.MushaMarket.customer(requests,db,jobs)).catch(()=>requests.append(make('p','error-text','Quotations unavailable. Refresh to retry.')));
-}catch(e){MushaWorkspace.failure(status,'Unable to open your dashboard. Please try again.');}}load();
+}catch(e){console.error('Customer dashboard load failed',e);MushaWorkspace.failure(status,'Unable to open your dashboard. Check your connection and try again.');}}load();
 })();
