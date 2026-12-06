@@ -90,7 +90,7 @@
     const header=document.createElement('header');
     header.className='business-header';
     const brand=document.createElement('a');brand.className='business-header-brand';brand.href=root+'pro/';
-    const logo=document.createElement('img');logo.src='/assets/logo.webp';logo.alt='';logo.width=34;logo.height=34;
+    const logo=document.createElement('img');logo.src='/assets/business-logo.svg';logo.alt='';logo.width=34;logo.height=34;
     brand.append(logo,document.createTextNode('MushaPros Business'));
     const nav=businessMobileNav();nav.className='business-desktop-nav';
     const account=document.createElement('a');account.href=businessTools+'settings/';account.className='business-header-account';
@@ -100,7 +100,7 @@
     const colors=['#235a88','#235e45','#864216','#62417b','#17646a'];
     const hash=Array.from(user.id).reduce((total,character)=>(Math.imul(total,31)+character.charCodeAt(0))>>>0,0);
     initial.style.backgroundColor=colors[hash%colors.length];
-    if(logoUrl){const image=document.createElement('img');image.src=logoUrl;image.alt='Company logo';image.style.cssText='width:100%;height:100%;object-fit:cover;border-radius:50%';image.onload=()=>initial.replaceChildren(image);logo.src=logoUrl;logo.style.cssText='border-radius:50%;object-fit:cover';logo.onerror=()=>{logo.onerror=null;logo.src='/assets/logo.webp';};}
+    if(logoUrl){const image=document.createElement('img');image.src=logoUrl;image.alt='Company logo';image.style.cssText='width:100%;height:100%;object-fit:cover;border-radius:50%';image.onload=()=>initial.replaceChildren(image);}
     const label=document.createElement('span');label.className='business-header-name';label.textContent=name;
     account.append(initial,label);header.append(brand,nav,account);
     return header;

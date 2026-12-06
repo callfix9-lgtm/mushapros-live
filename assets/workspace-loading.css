@@ -79,3 +79,7 @@
   .sidebar-nav [data-secondary] {display:none}
   .sidebar-nav a.active,.sidebar-nav a:hover {transform:none}
 }
+
+/* Business loading uses the same identity as the Android app. */
+[data-role=pro] .workspace-loading-mark,[data-tools-redirect] .workspace-loading-mark{background:transparent;padding:0;box-shadow:0 12px 32px #020e2b80;border-radius:23px}
+[data-role=pro] .workspace-loading-mark img,[data-tools-redirect] .workspace-loading-mark img{width:88px;height:88px}

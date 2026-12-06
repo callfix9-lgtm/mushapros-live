@@ -151,3 +151,7 @@ body > .home-header {position:relative;z-index:60;background:#fff;padding:10px 1
   .home-header.home-nav-ready .home-navigation[hidden] {display:none}
   .home-header .home-navigation a {justify-content:flex-start}
 }
+
+/* Keep professional branding readable inside the shared responsive header. */
+body.business .home-header .home-brand{color:#102d50}body.business .home-header .home-brand span{white-space:normal;line-height:1.1}body.business .home-header .home-navigation a{color:#193b60}body.business .home-header .home-request{color:#fff}
+@media(max-width:480px){body.business .home-header .home-brand span{max-width:8em;font-size:.78rem}}

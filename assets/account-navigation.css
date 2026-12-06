@@ -25,3 +25,5 @@ body > .home-header {position:relative;z-index:60;background:#fff;padding:10px 1
   .home-header.home-nav-ready .home-navigation[hidden] {display:none}
   .home-header .home-navigation a {justify-content:flex-start}
 }
+
+body.pro-account .home-header .home-brand span{white-space:normal;line-height:1.1}@media(max-width:480px){body.pro-account .home-header .home-brand span{max-width:8em;font-size:.78rem}}
