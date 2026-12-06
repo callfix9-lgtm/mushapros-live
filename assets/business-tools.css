@@ -2,3 +2,21 @@
 .tools-panel form label,.tools-panel>label {display:grid;gap:.35rem;margin:.65rem 0}
 .tools-panel input,.tools-panel select,.tools-panel textarea {max-width:100%;min-width:0}
 .tools-request {overflow-wrap:anywhere}
+
+.business-settings-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:16px}
+.business-settings-grid > .tools-panel {margin:0;min-width:0}
+.business-settings-grid > .tools-panel:first-child {grid-row:span 2}
+.business-settings-grid h2 {margin-bottom:5px}
+.business-settings-grid p {overflow-wrap:anywhere}
+.business-settings-grid .settings-link {display:flex;align-items:center;justify-content:center;min-height:44px;width:fit-content;margin-top:10px;text-align:center;box-sizing:border-box}
+.business-settings-grid .settings-row .settings-action {border-color:#7593b6;color:#f7fbff;background:#193d66}
+.business-settings-grid .settings-save {min-height:44px}
+@media(max-width:900px){
+  body[data-role=pro] main.tools-main {padding:18px 14px 24px}
+  .tools-tabs {display:none}
+  .business-settings-grid {grid-template-columns:1fr;gap:10px}
+  .business-settings-grid > .tools-panel:first-child {grid-row:auto}
+  .business-settings-grid .settings-link {width:100%}
+  .business-settings-grid .settings-row {align-items:stretch;flex-direction:column;gap:.65rem}
+  .business-settings-grid .settings-question .settings-actions {display:grid;grid-template-columns:1fr 1fr}
+}

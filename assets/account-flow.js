@@ -11,12 +11,12 @@ const show=(name,notice)=>{document.querySelectorAll('main>section').forEach(s=>
 const run=async(fn,ok)=>{if(busy)return null;busy=true;say('Please wait…');try{const result=await fn();if(result.error)throw result.error;if(ok)say(ok);return result}catch(e){say(e.message||'Something went wrong. Please try again.');return null}finally{busy=false}};
 const allowedNext={
   customer:/^\/dashboard\/customer\/(?:requests\/|notifications\/|settings\/)?$/,
-  pro:/^\/dashboard\/pro\/(?:profile\/|notifications\/|tools\/(?:requests|credits|estimator|settings)\/)?$/
+  pro:/^\/dashboard\/pro\/(?:profile\/|notifications\/|tools\/(?:requests|jobs|credits|estimator|settings)\/)?$/
 };
 function dashboardReturn(role){
   const next=params.get('next')||'';
   const [path,fragment]=next.split('#');
-  return allowedNext[role]?.test(path)?path+(fragment==='matching-preferences'?'#'+fragment:''):'';
+  return allowedNext[role]?.test(path)?path+((fragment==='matching-preferences'||/^job-[0-9a-f-]{36}$/i.test(fragment||''))?'#'+fragment:''):'';
 }
 const accountReturn=new URLSearchParams({role:requestedRole});
 if(dashboardReturn(requestedRole))accountReturn.set('next',dashboardReturn(requestedRole));

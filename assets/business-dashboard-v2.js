@@ -7,22 +7,29 @@ const [profileResult,proResult,notificationResult]=await Promise.all([
 const {data:profile}=profileResult;
 const {data:pros,error:proError}=proResult;
 const {data:notifications,error:noticeError}=notificationResult;
-const current=pros?.[0];
+const current=pros?.find(item=>item.status==='approved')||pros?.[0];
 const wallet=overview&&current?await db.from('credit_wallets').select('balance').eq('professional_id',current.id).maybeSingle():null;
 let draft={};try{draft=MushaProDraft.forAccount(user.id)}catch{}const hasProfile=!!pros?.length,hasDraft=!!draft.business_name;const name=(profile?.full_name||'').trim().split(' ')[0];const initial=(user.email||'M').charAt(0).toUpperCase();
 const shell=E('div','business-shell'),side=E('aside','business-sidebar'),main=E('div','business-main'),brand=link('','/','business-brand');add(brand,E('span','business-brand-mark','M'));const brandText=E('span');add(brandText,E('span',null,'MushaPros'),E('small',null,'BUSINESS'));brand.append(brandText);side.append(brand);
-const nav=E('nav','business-nav');for(const [label,href,symbol]of [['Overview','/dashboard/pro/','◫'],['Business profile','/dashboard/pro/profile/','▣'],['Notifications','/dashboard/pro/notifications/','♧'],['Customer requests','/dashboard/pro/tools/requests/','☷'],['Credits & pricing','/dashboard/pro/tools/credits/','◈'],['Job estimator','/dashboard/pro/tools/estimator/','▤'],['Business settings','/dashboard/pro/tools/settings/','⚙'],['Marketplace','/','↗']]){const selected=href===location.pathname.replace(/index\.html$/,'');const a=link(symbol+'  '+label,href,selected?'active':'');if(selected)a.setAttribute('aria-current','page');nav.append(a)}side.append(nav);const bottom=E('div','business-side-bottom');add(bottom,E('strong',null,user.email),E('span',null,'Professional account'));const out=E('button',null,'Sign out');out.onclick=async()=>{const {error}=await db.auth.signOut();if(error)state(error.message,true);else authRedirect()};bottom.append(out);side.append(bottom);
+const nav=E('nav','business-nav');for(const [label,href,symbol]of [['Overview','/dashboard/pro/','◫'],['Business profile','/dashboard/pro/profile/','▣'],['Notifications','/dashboard/pro/notifications/','♧'],['Leads','/dashboard/pro/tools/requests/','☷'],['Jobs','/dashboard/pro/tools/jobs/','▣'],['Credits & pricing','/dashboard/pro/tools/credits/','◈'],['Job estimator','/dashboard/pro/tools/estimator/','▤'],['Business settings','/dashboard/pro/tools/settings/','⚙'],['Marketplace','/','↗']]){const selected=href===location.pathname.replace(/index\.html$/,'');const a=link(symbol+'  '+label,href,selected?'active':'');if(selected)a.setAttribute('aria-current','page');nav.append(a)}side.append(nav);const bottom=E('div','business-side-bottom');add(bottom,E('strong',null,user.email),E('span',null,'Professional account'));const out=E('button',null,'Sign out');out.onclick=async()=>{const {error}=await db.auth.signOut();if(error)state(error.message,true);else authRedirect()};bottom.append(out);side.append(bottom);
 const top=E('div','business-topbar');add(top,E('span','business-breadcrumb','BUSINESS WORKSPACE / '+({overview:'OVERVIEW',profile:'PROFILE',notifications:'NOTIFICATIONS'})[view]));const topRight=E('div','business-topright');add(topRight,E('span','business-live','Secure account'),Object.assign(link(initial,'/dashboard/pro/tools/settings/','business-avatar'),{ariaLabel:'Business settings'}));top.append(topRight);main.append(top);
-const hero=E('section','business-hero');hero.id='overview';const copy=E('div');add(copy,E('h1',null,'Welcome'+(name?', '+name:'')+'.'),E('p',null,'Find customer requests, send quotations and manage your business.'));hero.append(copy,link(hasProfile?'View business profile':hasDraft?'Continue setup':'Set up your business',hasProfile?'/dashboard/pro/profile/':'/pro/'));if(overview)main.append(hero);
+const hero=E('section','business-hero');hero.id='overview';const copy=E('div');add(copy,E('h1',null,'Welcome'+(name?', '+name:'')+'.'),E('p',null,'See requests matched to your business.'));hero.append(copy);if(current?.status!=='approved')hero.append(link(hasProfile?'View business profile':hasDraft?'Continue setup':'Set up your business',hasProfile?'/dashboard/pro/profile/':'/pro/'));if(overview)main.append(hero);
 const notice=E('div','business-notice');notice.id='businessNotice';main.append(notice);if(proError)state('Business profiles could not be loaded: '+proError.message,true);
 if(overview){
+const live=E('div','business-dashboard-leads');
+if(current){
+  MushaMarket.businessFeed(live,db,{...current,owner_id:user.id},'overview').catch(()=>state('The leads feed could not be opened.',true));
+}else{
+  const empty=panel('Latest leads',proError?'Your business profile could not be loaded.':'Complete your business profile to get matching leads.');
+  empty.append(link('Open business profile','/dashboard/pro/profile/'));live.append(empty);
+}
+main.append(live);
 const start=E('nav','workspace-start');start.setAttribute('aria-label','Business actions');
 for(const [label,description,href] of [
-  ['Customer requests','Find work that matches your services and coverage.','/dashboard/pro/tools/requests/'],
   ['Business profile',hasProfile?'Application status: '+(current.status||'pending'):'Set up your profile for approval.','/dashboard/pro/profile/'],
   ['Credits & pricing',wallet?.data?wallet.data.balance+' credits available':current?'View your wallet':'Receive 6 starter credits after setup.','/dashboard/pro/tools/credits/'],
   ['Notifications',notifications?.[0]?.title||'See updates about jobs and quotations.','/dashboard/pro/notifications/'],
-  ['Settings','Change your contact details or matching preferences.','/dashboard/pro/tools/settings/']
+  ['Jobs','Track work assigned to your business.','/dashboard/pro/tools/jobs/']
 ]){
  const item=link('',href,'');item.append(E('strong',null,label),E('span',null,description));start.append(item);
 }
@@ -64,5 +71,5 @@ previewPanel.append(upload,image,logoStatus);left.append(previewPanel);
 if(view==='notifications'){
 const updates=panel('Latest updates','Recent account and marketplace notifications');updates.id='notifications';if(noticeError)updates.append(E('p','business-panel-sub','Notifications are temporarily unavailable.'));else if(!notifications?.length){const empty=E('div','business-empty');add(empty,E('h3',null,'You’re all caught up'),E('p',null,'New updates about your account will appear here.'));updates.append(empty)}else for(const n of notifications){const item=E('div','business-profile-row'),body=E('div');add(body,E('strong',null,n.title||'Notification'),E('small',null,n.body||''));item.append(body);updates.append(item)}left.append(updates);
 }
-const mobile=E('nav','business-mobile-nav');for(const [label,href]of [['Overview','/dashboard/pro/'],['Profile','/dashboard/pro/profile/'],['Updates','/dashboard/pro/notifications/'],['Jobs','/dashboard/pro/tools/requests/'],['Settings','/dashboard/pro/tools/settings/']])mobile.append(link(label,href,href===location.pathname.replace(/index\.html$/,'')?'active':''));shell.append(side,main,mobile);root.replaceChildren(shell);if(location.hash)document.getElementById(location.hash.slice(1))?.scrollIntoView()}
+shell.append(side,main,MushaWorkspace.businessMobileNav());root.replaceChildren(shell);if(location.hash)document.getElementById(location.hash.slice(1))?.scrollIntoView()}
 db.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT')authRedirect()});render().catch(e=>{MushaWorkspace.failure(root,'Unable to open your business dashboard. Please try again.')})})();

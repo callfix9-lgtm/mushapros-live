@@ -2,7 +2,7 @@
   'use strict';
   const root = '/dashboard/';
   const businessTools = root + 'pro/tools/';
-  const tools = {requests:'Customer requests',credits:'Credits & pricing',estimator:'Job estimator',settings:'Business settings'};
+  const tools = {requests:'Leads',jobs:'Jobs',credits:'Credits & pricing',estimator:'Job estimator',settings:'Business settings'};
   const dashboardRoutes = {
     customer: ['', 'requests/', 'notifications/', 'settings/'],
     pro: ['', 'profile/', 'notifications/', ...Object.keys(tools).map(name=>'tools/'+name+'/')]
@@ -61,5 +61,25 @@
     window.addEventListener('pagehide',clearTransition);
     window.addEventListener('pageshow',clearTransition);
   }
-  window.MushaWorkspace={tools,businessTools,signIn,failure};
+  function businessMobileNav(){
+    const nav=document.createElement('nav');
+    nav.className='business-mobile-nav';
+    nav.setAttribute('aria-label','Business navigation');
+    for(const [label,glyph,href,section] of [
+      ['Home','⌂',root+'pro/',[root+'pro/',root+'pro/profile/']],
+      ['Leads','☷',businessTools+'requests/',[businessTools+'requests/']],
+      ['Jobs','▣',businessTools+'jobs/',[businessTools+'jobs/',businessTools+'estimator/']],
+      ['Credits','◈',businessTools+'credits/',[businessTools+'credits/']],
+      ['Settings','⚙',businessTools+'settings/',[businessTools+'settings/']]
+    ]){
+      const link=document.createElement('a');link.href=href;
+      const icon=document.createElement('span');icon.textContent=glyph;icon.setAttribute('aria-hidden','true');
+      link.append(icon,document.createTextNode(label));
+      if(section.includes(page))link.classList.add('active');
+      if(href===page)link.setAttribute('aria-current','page');
+      nav.append(link);
+    }
+    return nav;
+  }
+  window.MushaWorkspace={tools,businessTools,signIn,failure,businessMobileNav};
 })();
