@@ -68,3 +68,9 @@ body[data-role=pro] .business-shell .business-header {
 .lead-answers dd {margin:.2rem 0 .8rem;white-space:pre-wrap}
 .lead-claim {min-height:44px;padding:.6rem .85rem;border:0;border-radius:8px;background:#ffc16c;color:#10233d;font:inherit;font-weight:750;cursor:pointer}
 .lead-claim:disabled {opacity:.65;cursor:default}
+body[data-role=pro] .business-shell--header .business-main {
+  box-sizing:border-box;margin:0 auto;padding:24px clamp(16px,4vw,56px) 36px;
+}
+@media(max-width:900px){
+  body[data-role=pro] .business-shell--header .business-main {padding:12px 14px 20px}
+}
