@@ -13,8 +13,8 @@ applyRole(requestedRole);
 const show=(name,notice)=>{document.querySelectorAll('main>section').forEach(s=>s.classList.toggle('active',s.id===name));const n=({signup:1,'verify-signup':2,login:1,'otp-email':1,'otp-verify':2,forgot:1,'reset-sent':2,existing:2,recovery:2,account:2})[name]||1;stepLabel.textContent='Step '+n+' of 2';stepFill.style.width=(n*50)+'%';progress.hidden=name==='account';if(notice)say(notice);if(name!=='account'&&name!=='recovery'){try{sessionStorage.setItem(stageKey,JSON.stringify({view:name,email:pendingEmail}))}catch{}}else if(name==='account'){try{sessionStorage.removeItem(stageKey)}catch{}}};
 const run=async(fn,ok)=>{if(busy)return null;busy=true;say('Please wait…');try{const result=await fn();if(result.error)throw result.error;if(ok)say(ok);return result}catch(e){say(e.message||'Something went wrong. Please try again.');return null}finally{busy=false}};
 const allowedNext={
-  customer:/^\/dashboard\/customer\/(?:requests\/|notifications\/|settings\/)?$/,
-  pro:/^\/dashboard\/pro\/(?:profile\/|notifications\/|tools\/(?:requests|jobs|credits|estimator|settings)\/)?$/
+  customer:/^\/dashboard\/customer\/(?:requests\/|messages\/|notifications\/|settings\/)?$/,
+  pro:/^\/dashboard\/pro\/(?:profile\/|messages\/|notifications\/|tools\/(?:requests|jobs|credits|estimator|settings)\/)?$/
 };
 function dashboardReturn(role){
   const next=params.get('next')||'';

@@ -1,9 +1,10 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>Request a service | MushaPros</title>
 <link rel="stylesheet" href="/assets/style.css">
 <link rel="stylesheet" href="/assets/workspace-loading.css">
+<link rel="stylesheet" href="/assets/portal.css">
 <script defer src="/assets/home-navigation.js"></script></head><body><header class="home-header">
   <a class="home-brand" href="/" aria-label="MushaPros home">
     <img src="/assets/logo.webp" width="38" height="38" alt="">
@@ -28,10 +29,11 @@
 <span>MushaPros</span><i aria-hidden="true"></i><span class="workspace-sr-only">Opening your request form</span>
 </div>
 <section hidden class="wizard25 request-card" aria-labelledby="question">
-<p id="step">Find a professional</p><div class="request-progress" id="progress" role="progressbar" aria-label="Request progress" aria-valuemin="0" hidden><span aria-hidden="true"></span></div>
+<div class="request-tools"><a class="request-return" href="/dashboard/customer/requests/" hidden>Back to my requests</a></div>
+<p id="step">Find a professional</p><progress class="request-progress" id="progress" aria-label="Request progress" value="0" max="1" hidden></progress>
 <h1 id="question" tabindex="-1">Request a service</h1>
-<aside id="savedContact" aria-label="Saved account information"></aside><form id="requestForm"><div id="field"></div><p role="alert" id="error"></p>
-<div class="actions"><button class="secondary" type="button" id="back" hidden>Back</button><button id="next" hidden>Continue</button></div></form>
+<form id="requestForm"><div id="field"></div><p role="alert" id="error"></p>
+<div class="actions"><button class="secondary" type="button" id="back" hidden>Back</button><button type="submit" id="next" hidden>Continue</button></div></form>
 </section><noscript>Enable JavaScript to submit a service request.</noscript></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-<script src="/assets/catalog.js"></script><script src="/assets/service-vocabulary.js"></script><script src="/assets/search.js"></script><script src="/assets/rules27.js"></script><script src="/assets/customer-profile.js"></script><script src="/assets/request-questions.js"></script><script src="/assets/wizard.js"></script></body></html>
+<script src="/assets/catalog.js"></script><script src="/assets/service-vocabulary.js"></script><script src="/assets/search.js"></script><script src="/assets/rules27.js"></script><script src="/assets/portal.js"></script><script>document.querySelector('.request-tools').append(MushaPortal.connection());</script><script src="/assets/request-questions.js"></script><script src="/assets/wizard.js"></script></body></html>

@@ -9,7 +9,7 @@
     question.closest('section').hidden=false;
   }
   const lookup = (items, value) => items.find(item => [item.name, item.slug].some(s => s.toLowerCase() === (value || '').toLowerCase()));
-  const townLabel = p => p.name + ', ' + p.province + ' (' + p.district + ')';
+  const townLabel = p => p ? p.name + ', ' + p.province + ' (' + p.district + ')' : '';
   try {
     const db = window.supabase.createClient('https://yezxymvgvxcvmmerizww.supabase.co','sb_publishable_11CD3pYf352MwkM5nxhCTw_Cp9kw10V');
     const {data: {user}, error} = await db.auth.getUser();
@@ -20,7 +20,7 @@
       field.append(link('Open account settings','/account/'));
       return;
     }
-    if(user)MushaProfile.mount(get('savedContact'),db,user).catch(()=>{get('savedContact').textContent='Saved contact details are temporarily unavailable.';});
+    if(user)document.querySelector('.request-return').hidden=false;
     const initialQuery = (params.get('service')||'').trim().slice(0,100);
     const initialService = exactService(initialQuery)?.slug;
     const initialTown = lookup(places,params.get('location'))?.slug;
@@ -47,6 +47,7 @@
     }catch{}
     const persist=()=>{try{sessionStorage.setItem(key,JSON.stringify(draft));}catch{}};
     let index=0,busy=false;
+    draft.fields ||= {};
     const service=()=>[...searchableServices,...serviceFamilies.filter(item=>item.slug==='other-service')].find(item=>item.slug===draft.service);
     const remoteEligible=item=>!!item&&(item.remote||modes27[item.slug]==='both');
     const remote=()=>remoteEligible(service())&&draft.mode==='remote';
@@ -55,53 +56,69 @@
     let customChoice=null;
     let serviceSearch;
     const steps=()=>[
-      ['start','Place a new request'],
+      ['service','What service do you need?'],
+      ...(remoteEligible(service())?[['mode','How should the work be done?']]:[]),
+      ...(remote()?[]:[['location','Where do you need the service?']]),
       ...MushaQuestions.questions(draft.service,draft.answers),
       ['description','What needs to be done?'],
       ...(emergency()?[]:[['urgency','When do you need help?']]),
-      ['budget','What is your budget in US dollars?'],['contact','How can we contact you?'],...(remote()?[]:[['site','Where is the job site?']]),['review','Review your request']
+      ['budget','What is your budget in US dollars?'],
+      ['name','What is your full name?'],['phone','What is your telephone number?'],
+      ['whatsapp','Can staff reach you on WhatsApp?'],
+      ...(draft.contact?.waMode==='other'?[['whatsapp-number','What is your WhatsApp number?']]:[]),
+      ...(remote()?[]:[['site','Where is the job site?']]),['review','Review your request']
     ];
-    if(returning)index=draft.contact?steps().length-1:steps().findIndex(x=>x[0]==='contact');
+    if(returning)index=steps().length-1;
+    else index=Math.max(0,steps().findIndex(([key])=>key===draft.step));
 
-    function renderStart(){
-      const serviceInput=document.createElement('input');
-      serviceInput.id='service-answer';serviceInput.maxLength=100;serviceInput.required=true;
-      serviceInput.placeholder='Try plumber, contractor or blocked drain';
-      serviceInput.value=draft.requestedService||service()?.name||initialQuery;
-      const serviceLabel=document.createElement('label');
-      serviceLabel.htmlFor=serviceInput.id;serviceLabel.textContent='What service do you need?';
-      const searchGroup=document.createElement('div');searchGroup.append(serviceLabel,serviceInput);
-      const town=document.createElement('input');
-      town.id='town-answer';town.placeholder='Enter a town or suburb';
-      const prior=places.find(place=>place.slug===draft.town);
-      town.value=prior?townLabel(prior):'';
-      const townLabelEl=document.createElement('label');
-      townLabelEl.htmlFor=town.id;townLabelEl.textContent='Where do you need it?';
-      const locationGroup=document.createElement('div');locationGroup.append(townLabelEl,town);
-      attachTownSearch(town,places,{labelOf:townLabel});
-      const remoteLabel=document.createElement('label');remoteLabel.className='request-remote-option';
-      const remoteChoice=document.createElement('input');remoteChoice.id='remote-answer';remoteChoice.type='checkbox';remoteChoice.checked=remote();
-      remoteLabel.append(remoteChoice,document.createTextNode('Remote or online'));
-      field.append(searchGroup,remoteLabel,locationGroup);
+    function renderService(){
+      const input=document.createElement('input');
+      Object.assign(input,{id:'service-answer',maxLength:100,required:true,placeholder:'Try plumber or blocked drain',
+        value:draft.requestedService||service()?.name||initialQuery});
+      input.setAttribute('aria-labelledby','question');
+      field.append(input);
       customChoice=draft.requestedService||null;
-      function syncLocation(){
-        remoteLabel.hidden=!remoteEligible(exactService(serviceInput.value));
-        const isRemote=!remoteLabel.hidden&&remoteChoice.checked;
-        locationGroup.hidden=isRemote;town.required=!isRemote;
-      }
-      serviceSearch=attachSearch(serviceInput,{onSelect:syncLocation,onCustom:query=>{customChoice=query;syncLocation();town.focus();}});
-      serviceInput.addEventListener('input',()=>{customChoice=null;syncLocation();});
-      remoteChoice.addEventListener('change',syncLocation);
-      syncLocation();
+      serviceSearch=attachSearch(input,{onSelect:()=>{customChoice=null;saveFields();},
+        onCustom:query=>{customChoice=query;saveFields();next.focus();}});
+      input.addEventListener('input',()=>{customChoice=null;});
     }
+    function renderLocation(){
+      const town=document.createElement('input');
+      Object.assign(town,{id:'town-answer',placeholder:'Enter a town or suburb',required:true,
+        value:townLabel(places.find(place=>place.slug===draft.town))});
+      town.setAttribute('aria-labelledby','question');
+      field.append(town);
+      attachTownSearch(town,places,{labelOf:townLabel});
+    }
+
+    function inputs() { return [...field.querySelectorAll('input,select,textarea')]; }
+    function saveFields() {
+      const step=steps()[index]?.[0];
+      if(!step)return;
+      draft.step=step;
+      draft.fields[step]={values:inputs().map(input=>['checkbox','radio'].includes(input.type)?input.checked:input.value),
+        custom:step==='service'?customChoice:null};
+      persist();
+    }
+
+    function restoreFields() {
+      const step=steps()[index][0], saved=draft.fields[step];
+      if(!saved)return;
+      inputs().forEach((input,i)=>{
+        if(saved.values[i]===undefined)return;
+        if(['checkbox','radio'].includes(input.type))input.checked=saved.values[i];
+        else input.value=saved.values[i];
+      });
+      if(step==='service')customChoice=saved.custom;
+    }
+
     function updateProgress(current,total,complete=false) {
       const bar = get('progress');
       bar.hidden = false;
-      bar.setAttribute('aria-valuenow',String(current));
-      bar.setAttribute('aria-valuemax',String(total));
+      bar.max=total;
+      bar.value=current;
       bar.setAttribute('aria-valuetext',complete?'Request submitted':'Step '+current+' of '+total);
-      bar.firstElementChild.style.setProperty('--request-progress',String(current/total));
-      bar.classList.toggle('is-complete',complete);
+
     }
     function render(focus = true) {
       const items = steps(), [name,title,questionOptions,multiple] = items[index];
@@ -111,15 +128,26 @@
       field.replaceChildren(); get('error').textContent = '';
       back.hidden = !index; next.hidden = false;
       next.textContent = name === 'review' ? (user?'Submit free request':'Sign in to submit') : 'Continue';
-      if(name==='start'){
-        renderStart();
-      }else if(name==='contact'){
-        const add=(id,label,value,type='text')=>{const l=document.createElement('label'),i=document.createElement('input');l.textContent=label;i.id=id;i.type=type;i.value=value||'';i.maxLength=100;l.append(i);field.append(l);return i;};
-        const n=add('contact-name','Your full name',draft.contact?.name||savedProfile.full_name);n.required=true;n.autocomplete='name';
-        const p=add('contact-phone','Telephone number (include country code)',draft.contact?.phone||savedProfile.phone,'tel');p.required=true;p.autocomplete='tel';
-        const label=document.createElement('label');label.textContent='Is this also your WhatsApp number?';const mode=document.createElement('select');mode.id='contact-wa-mode';for(const [v,t] of [['same','Yes, same number'],['other','Different WhatsApp number'],['none','No WhatsApp']])mode.add(new Option(t,v));mode.value=draft.contact?.waMode||'none';label.append(mode);field.append(label);
-        const wa=add('contact-wa','WhatsApp number with country code',draft.contact?.whatsapp,'tel');const sync=()=>{wa.parentElement.hidden=mode.value!=='other';wa.required=mode.value==='other';};mode.onchange=sync;sync();
-        field.append('Your contact details are shared privately with authorized MushaPros staff to coordinate your request.');
+      if(name==='service'){
+        renderService();
+      }else if(name==='location'){
+        renderLocation();
+      }else if(['name','phone','whatsapp','whatsapp-number'].includes(name)){
+        const input=document.createElement(name==='whatsapp'?'select':'input');
+        input.id='contact-answer';input.required=true;input.setAttribute('aria-labelledby','question');
+        if(name==='whatsapp'){
+          for(const [value,label] of [['','Choose an option'],['same','Yes, same number'],['other','Yes, a different number'],['none','No WhatsApp']]) input.add(new Option(label,value));
+          input.value=draft.contact?.waMode||'';
+        }else{
+          input.maxLength=name==='name'?100:30;
+          input.type=name==='name'?'text':'tel';
+          input.autocomplete=name==='name'?'name':'tel';
+          input.value=({name:draft.contact?.name||savedProfile.full_name,phone:draft.contact?.phone||savedProfile.phone,
+            'whatsapp-number':draft.contact?.waMode==='other'?draft.contact.whatsapp:''})[name]||'';
+          if(name!=='name')input.placeholder='Include the country code';
+        }
+        field.append(input);
+        if(name==='phone')field.append('Only authorised MushaPros staff can access these contact details.');
       }else if(name==='site'){
         const label=document.createElement('label');label.textContent='Job-site address or landmark (optional)';const address=document.createElement('textarea');address.id='site-address';address.maxLength=300;address.rows=2;address.value=draft.site?.address||'';label.append(address);field.append(label);
         const note=document.createElement('p');note.textContent='If you are at the job site, share a one-time location pin. Otherwise skip or enter the job-site address. Staff can use it to coordinate assistance.';
@@ -144,6 +172,7 @@
             label.append(radio,document.createTextNode(value));group.append(label);
           }
           field.append(group);
+          restoreFields();
           if(focus)question.focus();
           return;
         }
@@ -154,9 +183,13 @@
         if (name==='description') {input.minLength=5;input.maxLength=2000;input.rows=4;input.placeholder='Describe the work. Leave out your address, phone number and email.';}
         input.value=draft[name]||''; field.append(input);
       }
+      restoreFields();
       if(focus) question.focus();
     }
-    back.onclick=()=>{if(!busy && index){index--;render();}};
+    function move(newIndex){saveFields();index=newIndex;draft.step=steps()[index][0];persist();render();}
+    field.addEventListener('input',saveFields);
+    field.addEventListener('change',saveFields);
+    back.onclick=()=>{if(!busy && index)move(index-1);};
     function finish() {
       try {sessionStorage.removeItem(key);} catch {}
       question.textContent='Request submitted';get('step').textContent='Confirmation';updateProgress(steps().length,steps().length,true);
@@ -166,22 +199,26 @@
     get('requestForm').onsubmit=async event=>{
       event.preventDefault();if(busy || next.hidden)return;
       const [name,,questionOptions,multiple]=steps()[index];
-      if(name==='start'){
-        const value=get('service-answer').value.trim();
-        const entry=exactService(value);
+      if(name==='service'){
+        const value=get('service-answer').value.trim(), entry=exactService(value);
         const requested=customChoice===value&&value.length>=3?value:null;
         if(!entry&&!requested){
-          serviceSearch.draw();get('error').textContent='Choose a suggested service, or use your own description.';return;
+          serviceSearch.draw();get('error').textContent='Choose a suggested service, or select your own description.';return;
         }
-        const isRemote=remoteEligible(entry)&&get('remote-answer').checked;
-        const townValue=get('town-answer').value.trim();
-        const town=isRemote?null:places.find(place=>townLabel(place)===townValue)||lookup(places,townValue);
-        if(!isRemote&&!town){get('error').textContent='Choose a town from the list.';return;}
         const newService=entry?.slug||'other-service';
-        if(newService!==draft.service)draft.answers={};
+        if(newService!==draft.service){
+          for(const key of Object.keys(draft.answers))delete draft.fields[key];
+          draft.answers={};
+        }
         draft.service=newService;draft.requestedService=entry?null:requested;
-        draft.mode=isRemote?'remote':'local';draft.town=town?.slug;
-        persist();index++;render();return;
+        if(!remoteEligible(entry))draft.mode='local';
+        move(index+1);return;
+      }
+      if(name==='location'){
+        const value=get('town-answer').value.trim();
+        const town=places.find(place=>townLabel(place)===value)||lookup(places,value);
+        if(!town){get('error').textContent='Choose a town from the list.';return;}
+        draft.town=town.slug;move(index+1);return;
       }
       if(questionOptions){
         const selected=Array.from(field.querySelectorAll('input:checked'),input=>input.value);
@@ -190,15 +227,29 @@
         }
         draft.answers[name]=multiple?selected:selected[0];
         const active=new Set(MushaQuestions.questions(draft.service,draft.answers).map(([key])=>key));
-        for(const key of Object.keys(draft.answers))if(!active.has(key))delete draft.answers[key];
-        persist();index++;render();return;
+        for(const key of Object.keys(draft.answers))if(!active.has(key)){delete draft.answers[key];delete draft.fields[key];}
+        move(index+1);return;
       }
-      if(name==='contact'){const phone=get('contact-phone').value.trim(),mode=get('contact-wa-mode').value,wa=get('contact-wa').value.trim(),person=get('contact-name').value.trim();if(!person||phone.replace(/[^0-9]/g,'').length<7||(mode==='other'&&wa.replace(/[^0-9]/g,'').length<7)){get('error').textContent='Enter valid contact details.';return;}draft.contact={name:person,phone,waMode:mode,whatsapp:mode==='other'?wa:mode==='same'?phone:null};persist();index++;render();return;}
-      if(name==='site'){draft.site={...draft.site,address:get('site-address').value.trim()};persist();index++;render();return;}
+      if(['name','phone','whatsapp','whatsapp-number'].includes(name)){
+        const value=get('contact-answer').value.trim();
+        if(!value || (['phone','whatsapp-number'].includes(name)&&value.replace(/[^0-9]/g,'').length<7)){
+          get('error').textContent='Enter valid contact details.';return;
+        }
+        draft.contact ||= {};
+        if(name==='name')draft.contact.name=value;
+        if(name==='phone')draft.contact.phone=value;
+        if(name==='whatsapp'){
+          draft.contact.waMode=value;
+          draft.contact.whatsapp=value==='same'?draft.contact.phone:null;
+        }
+        if(name==='whatsapp-number')draft.contact.whatsapp=value;
+        move(index+1);return;
+      }
+      if(name==='site'){draft.site={...draft.site,address:get('site-address').value.trim()};move(index+1);return;}
       if(name!=='review'){
         const value=get('answer').value.trim();
         if(name==='description'&&value.length<5){get('error').textContent='Please add a little more detail.';return;}
-        draft[name]=value;persist();index++;render();return;
+        draft[name]=value;move(index+1);return;
       }
       if(!user){
         try{
@@ -211,6 +262,7 @@
         }
         location.assign('/account/?role=customer&view=login');return;
       }
+      if(!navigator.onLine){get('error').textContent='You are offline. Your draft is saved in this tab. Reconnect to submit.';return;}
       busy=true;next.disabled=true;back.disabled=true;next.textContent='Submitting…';get('error').textContent='';
       try {
         const auth=await db.auth.getUser();
