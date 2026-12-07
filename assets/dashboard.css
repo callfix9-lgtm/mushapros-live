@@ -57,3 +57,46 @@ body.business .service-suggestions,.preference-results{max-height:min(168px,28vh
 
 /* Keep short mobile workspaces full-height and reserve room for the dock. */
 @media(max-width:900px){body[data-role=pro] .business-shell{min-height:100vh;min-height:100dvh;box-sizing:border-box}body[data-role=pro] .business-mobile-nav{position:fixed!important;inset:auto 0 0;z-index:80;box-sizing:border-box;min-height:64px;max-width:100%;padding-bottom:max(6px,env(safe-area-inset-bottom,0px))}html.musha-editing .business-mobile-nav,body:has(input:not([type=checkbox]):not([type=radio]):focus,textarea:focus) .business-mobile-nav{display:none!important}}
+
+
+/* Customer workspace: compact navigation and consistent content hierarchy. */
+body[data-role=customer] .customer-shell{grid-template-columns:220px minmax(0,1fr)}
+body[data-role=customer] .customer-sidebar{padding:20px 14px;overflow-y:auto}
+body[data-role=customer] .sidebar-brand{padding:4px 8px;font-size:21px}
+body[data-role=customer] .sidebar-kicker{margin:8px 8px 20px}
+body[data-role=customer] .sidebar-nav{gap:4px}
+body[data-role=customer] .sidebar-nav a{padding:11px 12px;border-radius:8px}
+body[data-role=customer] .sidebar-nav a:hover,body[data-role=customer] .sidebar-nav a.active{transform:none}
+body[data-role=customer] .customer-main{padding:0 clamp(16px,3vw,40px) 24px;max-width:1280px}
+body[data-role=customer] .customer-top{height:64px}
+body[data-role=customer] .customer-hero.workspace-hero{margin:18px 0 16px;padding:clamp(18px,3vw,32px);border-radius:15px}
+body[data-role=customer] .customer-hero h1{font-size:clamp(25px,3vw,36px);margin:0 0 8px}
+body[data-role=customer] .customer-hero p{margin:0;line-height:1.5}
+body[data-role=customer] .hero-actions{margin-top:16px;gap:8px}
+body[data-role=customer] .action{min-height:44px;padding:10px 14px}
+body[data-role=customer] .workspace-start{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+body[data-role=customer] .workspace-start a{display:flex;flex-direction:column;gap:6px;min-width:0;padding:16px;border:1px solid #e0e7ef;border-radius:12px;background:#fff;color:#142c45;text-decoration:none}
+body[data-role=customer] .workspace-start a:hover{border-color:#7597b4}
+body[data-role=customer] .workspace-start strong{font-size:15px}
+body[data-role=customer] .workspace-start span{font-size:13px;line-height:1.45;color:#51677e}
+body[data-role=customer] .workspace-page-title{font-size:clamp(23px,2.5vw,30px);margin:18px 0 12px;letter-spacing:-.5px}
+body[data-role=customer] .panel{padding:18px;margin-bottom:12px;border-radius:12px}
+body[data-role=customer] .panel-sub{margin-bottom:14px}
+body[data-role=customer] .request-row{padding:12px;gap:8px}
+body[data-role=customer] .empty{padding:18px 8px}
+body[data-role=customer] .customer-footer{padding:16px 0 4px}
+@media(max-width:900px){
+ body[data-role=customer] .customer-shell{grid-template-columns:minmax(0,1fr)}
+ body[data-role=customer] .customer-sidebar{position:static;height:auto;overflow:visible;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
+ body[data-role=customer] .sidebar-kicker,body[data-role=customer] .sidebar-foot{display:none}
+ body[data-role=customer] .sidebar-brand{grid-column:1;grid-row:1;min-width:0}
+ body[data-role=customer] .sidebar-logout{grid-column:2;grid-row:1;margin:0;min-height:44px;padding:8px 10px}
+ body[data-role=customer] .sidebar-nav{grid-column:1/-1;grid-template-columns:repeat(4,minmax(0,1fr))!important;margin:0;gap:4px}
+ body[data-role=customer] .sidebar-nav a{font-size:.78rem!important;padding:5px!important;border-radius:7px}
+ body[data-role=customer] .sidebar-nav [data-secondary]{grid-column:auto}
+ body[data-role=customer] .customer-top{height:54px}
+ body[data-role=customer] .workspace-start{grid-template-columns:1fr;gap:8px}
+ body[data-role=customer] .workspace-start a{padding:13px 15px}
+ body[data-role=customer] .customer-hero.workspace-hero{margin:12px 0}
+}
+@media(max-width:360px){body[data-role=customer] .sidebar-nav{grid-template-columns:repeat(3,minmax(0,1fr))!important}body[data-role=customer] .hero-actions .action{flex:1 1 100%}}
