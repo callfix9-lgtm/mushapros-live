@@ -100,3 +100,25 @@ body[data-role=customer] .customer-footer{padding:16px 0 4px}
  body[data-role=customer] .customer-hero.workspace-hero{margin:12px 0}
 }
 @media(max-width:360px){body[data-role=customer] .sidebar-nav{grid-template-columns:repeat(3,minmax(0,1fr))!important}body[data-role=customer] .hero-actions .action{flex:1 1 100%}}
+
+/* Workspace usability: accessible, consistent interaction without changing role logic. */
+body[data-role=customer] .customer-main{width:100%;box-sizing:border-box;min-width:0}
+body[data-role=customer] .workspace-start a{min-height:76px;justify-content:center;transition:border-color .16s ease,box-shadow .16s ease}
+body[data-role=customer] .workspace-start a:hover{box-shadow:0 4px 14px #173c6210}
+body[data-role=customer] .panel h2{line-height:1.25}
+body[data-role=customer] .request-row>*,body[data-role=pro] .business-shell>*{min-width:0}
+body[data-role=customer] .request-row small{color:#52677c}
+body[data-role=customer] .panel-sub{color:#52677c}
+:where(body[data-role=customer] .customer-shell,body[data-role=pro] .business-shell) :is(a,button,input,select,textarea,summary):focus-visible{outline:3px solid #d97706;outline-offset:3px}
+body[data-role=pro] .business-mobile-nav a{border-radius:8px}
+body[data-role=pro] .business-mobile-nav a:is(.active,[aria-current=page]){box-shadow:inset 0 -3px #0d9488;font-weight:800}
+@media(max-width:900px){
+ body[data-role=customer] .customer-top{height:auto;min-height:54px;gap:8px}
+ body[data-role=customer] .sidebar-nav a{min-height:44px}
+ body[data-role=customer] .content-grid{grid-template-columns:minmax(0,1fr)}
+ body[data-role=customer] .workspace-start a{min-height:64px}
+ body[data-role=pro] .business-mobile-nav a{min-height:48px}
+}
+@media(prefers-reduced-motion:reduce){
+ body[data-role=customer] .workspace-start a{transition:none!important}
+}
