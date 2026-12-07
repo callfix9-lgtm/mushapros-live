@@ -14,7 +14,7 @@ const vocabulary = searchableServices.map(service=>{
 function exactService(value){
   const normalized=normalizeService(value);
   if(!normalized)return null;
-  return searchableServices.find(service=>service.slug===value||normalizeService(service.name)===normalized)
+  return searchableServices.find(service=>service.slug===value||normalizeService(service.name)===normalized||normalizeService(customerServiceLabel(service))===normalized)
     ||vocabulary.find(entry=>entry.names.includes(normalized))?.service||null;
 }
 function oneEdit(left,right) {
@@ -44,69 +44,115 @@ function matches(query) {
     return [entry.service,phraseScore+score];
   }).filter(([,score])=>score>0).sort((left,right)=>right[1]-left[1]).slice(0,8).map(([service])=>service);
 }
-function attachSearch(input,{onCustom,onSelect}={}) {
+// Keep storage and database titles stable while using natural names in customer search.
+const customerServiceNames = {
+  'group-plumbing-and-drainage':'Plumber',
+  'group-construction-and-renovations':'Builder',
+  'group-electrical-and-solar':'Electrician',
+  'group-cleaning-and-pest-control':'Cleaner',
+  'group-cleaning':'Cleaner',
+  'group-contractor':'Contractor',
+  'group-renovation':'Renovation contractor'
+};
+function customerServiceLabel(service) {
+  return customerServiceNames[service.slug] || service.name;
+}
+
+function attachOptions(input,label,options) {
+  const field=document.createElement('div');
+  field.className='suggestion-field';
+  input.before(field);
+  field.append(input);
   const list=document.createElement('div');
-  list.className='suggestions suggestions-above';
+  list.className='suggestions service-options';
   list.id=input.id+'-suggestions';
   list.setAttribute('role','listbox');
-  list.setAttribute('aria-label','Suggested services');
-  input.parentElement.style.position='relative';
-  input.before(list);
-  input.setAttribute('autocomplete','off');
+  list.setAttribute('aria-label',label);
+  field.append(list);
+  input.autocomplete='off';
   input.setAttribute('role','combobox');
   input.setAttribute('aria-controls',list.id);
   input.setAttribute('aria-autocomplete','list');
   let active=-1;
   function close(){
-    active=-1;list.replaceChildren();input.setAttribute('aria-expanded','false');input.removeAttribute('aria-activedescendant');
-  }
-  function choose(label,handler){
-    const item=document.createElement('button');
-    item.type='button';item.tabIndex=-1;item.id=list.id+'-'+list.children.length;item.textContent=label;
-    item.setAttribute('role','option');item.setAttribute('aria-selected','false');
-    item.addEventListener('pointerdown',event=>event.preventDefault());
-    item.onclick=()=>{close();handler();};
-    list.append(item);
+    active=-1;
+    list.replaceChildren();
+    list.hidden=true;
+    input.setAttribute('aria-expanded','false');
+    input.removeAttribute('aria-activedescendant');
   }
   function draw(){
     close();
-    const query=input.value.trim();
-    if(query.length<2)return;
-    for(const service of matches(query)){
-      choose(service.name+(service.name===service.category?'':' · '+service.category),()=>{
-        input.value=service.name;input.focus();onSelect?.(service);
-      });
+    const choices=options(input.value.trim());
+    for(const {label,category,select} of choices){
+      const item=document.createElement('div');
+      item.id=list.id+'-'+list.children.length;
+      item.setAttribute('role','option');
+      item.setAttribute('aria-selected','false');
+      const name=document.createElement('strong');
+      name.textContent=label;
+      item.append(name);
+      if(category){
+        const details=document.createElement('small');
+        details.textContent=category;
+        item.append(details);
+      }
+      item.addEventListener('pointerdown',event=>event.preventDefault());
+      item.onclick=()=>{close();select();};
+      list.append(item);
     }
-    if(onCustom&&query.length>=3&&!exactService(query))choose('Use “'+query+'” as a different service',()=>onCustom(query));
-    input.setAttribute('aria-expanded',String(list.children.length>0));
+    list.hidden=!list.children.length;
+    input.setAttribute('aria-expanded',String(!list.hidden));
   }
   input.addEventListener('input',draw);
+  input.addEventListener('focusout',close);
   input.addEventListener('keydown',event=>{
+    if(event.key==='Escape'||event.key==='Tab'){close();return;}
     const items=Array.from(list.children);
-    if(event.key==='Escape'){close();return;}
-    if(event.key==='Tab'){close();return;}
     if((event.key==='ArrowDown'||event.key==='ArrowUp')&&items.length){
       event.preventDefault();
       active=event.key==='ArrowDown'?Math.min(active+1,items.length-1):active<=0?items.length-1:active-1;
-      for(const [index,item] of items.entries()){
-        item.classList.toggle('active',index===active);item.setAttribute('aria-selected',String(index===active));
-      }
+      for(const [index,item] of items.entries())item.setAttribute('aria-selected',String(index===active));
       input.setAttribute('aria-activedescendant',items[active].id);
       items[active].scrollIntoView({block:'nearest'});
     }
     if(event.key==='Enter'&&items[active]){event.preventDefault();items[active].click();}
   });
-  input.addEventListener('focusout',event=>{if(!list.contains(event.relatedTarget))close();});
   close();
-  return {draw};
+  return {draw,close};
+}
+
+function attachSearch(input,{onCustom,onSelect}={}) {
+  return attachOptions(input,'Suggested services',query=>{
+    if(query.length<2)return [];
+    const choices=matches(query).map(service=>({
+      label:customerServiceLabel(service),
+      category:service.category===customerServiceLabel(service)?null:service.category,
+      select:()=>{
+        input.value=customerServiceLabel(service);
+        input.dataset.serviceSlug=service.slug;
+        onSelect?.(service);
+      }
+    }));
+    if(onCustom&&query.length>=3&&!exactService(query))choices.push({
+      label:'Use “'+query+'”',category:'Describe another service',select:()=>onCustom(query)
+    });
+    return choices;
+  });
 }
 
 function attachTownSearch(input,items,{labelOf=p=>p.name+', '+p.province,onSelect,valueOf=labelOf}={}){
- input.removeAttribute('list');input.autocomplete='off';
- const list=document.createElement('div');list.className='suggestions suggestions-above town-suggestions';list.id=(input.id||'town')+'-suggestions';list.setAttribute('role','listbox');list.setAttribute('aria-label','Suggested locations');input.before(list);
- input.setAttribute('role','combobox');input.setAttribute('aria-controls',list.id);input.setAttribute('aria-autocomplete','list');input.setAttribute('aria-expanded','false');
- function close(){list.replaceChildren();input.setAttribute('aria-expanded','false');}
- function draw(){close();const q=normalizeService(input.value);if(q.length<2)return;const hits=items.filter(p=>q.split(' ').every(w=>normalizeService([p.name,p.province,p.district].join(' ')).includes(w))).sort((a,b)=>Number(!normalizeService(a.name).startsWith(q))-Number(!normalizeService(b.name).startsWith(q))).slice(0,6);
- for(const p of hits){const b=document.createElement('button');b.type='button';b.setAttribute('role','option');b.textContent=labelOf(p);b.addEventListener('pointerdown',e=>e.preventDefault());b.onclick=()=>{input.value=valueOf(p);close();input.dispatchEvent(new Event('change',{bubbles:true}));onSelect?.(p);input.blur();};list.append(b);}if(!hits.length){const p=document.createElement('p');p.textContent='No matching locations. Try a nearby town.';list.append(p);}input.setAttribute('aria-expanded','true');}
- input.addEventListener('input',draw);input.addEventListener('focusout',e=>{if(!list.contains(e.relatedTarget))close();});input.addEventListener('keydown',e=>{if(e.key==='Escape')close();if(e.key==='ArrowDown'&&list.querySelector('button')){e.preventDefault();list.querySelector('button').focus();}});list.addEventListener('focusout',e=>{if(!list.contains(e.relatedTarget)&&e.relatedTarget!==input)close();});return {draw,close};
+  input.removeAttribute('list');
+  return attachOptions(input,'Suggested locations',query=>{
+    const text=normalizeService(query);
+    if(text.length<2)return [];
+    return items.filter(place=>text.split(' ').every(word=>normalizeService(
+      [place.name,place.province,place.district].join(' ')).includes(word)))
+      .sort((a,b)=>Number(!normalizeService(a.name).startsWith(text))-Number(!normalizeService(b.name).startsWith(text)))
+      .slice(0,6).map(place=>({label:labelOf(place),select:()=>{
+        input.value=valueOf(place);
+        input.dispatchEvent(new Event('change',{bubbles:true}));
+        onSelect?.(place);
+      }}));
+  });
 }

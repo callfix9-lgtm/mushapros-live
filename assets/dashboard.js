@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   if (document.body.dataset.redirecting) return;
-  const {el, anchor, frame, date, notifications, notificationFields} = MushaPortal;
+  const {el, anchor, frame, date, notifications, notificationFields, serviceTitle} = MushaPortal;
   const {failure, signIn} = MushaWorkspace;
   const root = document.getElementById('dashContent');
   const status = document.getElementById('dashStatus');
@@ -40,7 +40,7 @@
     head.append(heading);
     if (isOverview || view==='requests') head.append(requestLink());
     main.append(head);
-    root.replaceChildren(frame({role:'customer',main,user,signOut}));
+    root.replaceChildren(frame({role:'customer',main,user,signOut,db}));
     status.hidden = true;
     MushaWorkspace.trackActivity(db);
     if (view==='settings') {
@@ -80,7 +80,7 @@
       for (const job of jobs) {
         const row = el('li','portal-notification');
         const details = el('div');
-        details.append(anchor(job.requested_service||job.title,base+'requests/#job-'+job.id,'portal-link'),
+        details.append(anchor(serviceTitle(job),base+'requests/#job-'+job.id,'portal-link'),
           el('p',null,date(job.created_at)));
         row.append(details,el('span','portal-status',pretty(job.status)));
         list.append(row);
@@ -117,7 +117,7 @@
       row.id = 'job-'+job.id;
       const title = el('div','portal-request-heading');
       const copy = el('div');
-      copy.append(el('h3',null,job.requested_service||job.title),el('small',null,date(job.created_at)));
+      copy.append(el('h3',null,serviceTitle(job)),el('small',null,date(job.created_at)));
       title.append(copy,el('span','portal-status',pretty(job.status)));
       const tools = el('div','portal-request-body');
       tools.append(anchor('Request again','/request/?'+new URLSearchParams({

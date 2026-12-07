@@ -125,12 +125,51 @@
     root.append(form);
   }
 
+  function staffContact(job) {
+    const panel = el('details','staff-record');
+    const body = el('div');
+    panel.append(el('summary',null,'Contact, address and request answers'),body);
+    let loaded = false, loading = false;
+    panel.addEventListener('toggle',async () => {
+      if (!panel.open || loaded || loading) return;
+      loading = true;
+      body.replaceChildren();
+      const pending = loadingRow(body);
+      try {
+        const {data,error} = await withTimeout(db.rpc('market_staff_contact',{lead:job}));
+        if (error || !data) throw error || new Error('Request unavailable');
+        const list = el('dl');
+        for (const [label,value] of [
+          ['Name',data.name],['Email',data.email],['Phone',data.phone],['WhatsApp',data.whatsapp],
+          ['Address',data.address],['Exact location',Number.isFinite(data.latitude)&&Number.isFinite(data.longitude)
+            ? data.latitude+', '+data.longitude : null],['Description',data.description],
+          ...MushaQuestions.entries(data.service_slug,data.service_answers||{})
+        ]) if (value) list.append(el('dt',null,label),el('dd',null,value));
+        body.append(list);
+        if(data.photo_paths?.length){
+          const photos=el('div','market-gallery');
+          const images=await Promise.allSettled(data.photo_paths.map(async path=>{
+            const {data,error}=await db.storage.from('market-job-photos').createSignedUrl(path,120);
+            if(error)throw error;
+            const image=el('img');image.src=data.signedUrl;image.alt='Customer job photo';image.loading='lazy';
+            return image;
+          }));
+          photos.append(...images.filter(image=>image.status==='fulfilled').map(image=>image.value));
+          if(!photos.childElementCount)photos.append(el('p',null,'Job photos could not be loaded.'));
+          body.append(photos);
+        }
+        loaded = true;
+      } catch { body.append(el('p',null,'Private details unavailable. Close and reopen to retry.')); }
+      finally { pending.remove(); loading = false; }
+    });
+    return panel;
+  }
+
   function details(row, section, reload) {
     const panel = el('details','staff-record');
     panel.append(el('summary',null,'Details'));
     const body = el('div');
-    if (row.description || row.message || row.about) body.append(el('p',null,row.description||row.message||row.about));
-    if (row.phone) body.append(el('p',null,'Contact '+row.phone));
+    if (row.message || row.about) body.append(el('p',null,row.message||row.about));
     if (row.location) body.append(el('p',null,row.location));
     if (row.budget_usd!=null) body.append(el('p',null,'Budget US$'+row.budget_usd));
     if (row.services?.length) body.append(el('p',null,row.services.join(', ')));
@@ -139,8 +178,10 @@
     for (const item of row.followups || []) body.append(el('p',null,date(item.created_at)+' · '+item.note));
     if (section==='applications') actionForm(body,{operation:'application',target:row.id,label:'Save decision',
       choices:[['approved','Approve'],['rejected','Reject']],reason:'Reason (required for rejection)'},reload);
-    if (['requests','unanswered'].includes(section)) actionForm(body,{operation:'followup',target:row.id,
-      label:'Save follow-up',reason:'Internal follow-up note'},reload);
+    if (['requests','unanswered'].includes(section)) {
+      body.append(staffContact(row.id));
+      actionForm(body,{operation:'followup',target:row.id,label:'Save follow-up',reason:'Internal follow-up note'},reload);
+    }
     if (section==='payments') {
       if (row.proof_path) {
         const view = button('Prepare proof download');

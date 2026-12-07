@@ -214,3 +214,18 @@ body.business .pro-panel .pro-step .checks label>input[type=checkbox]{width:18px
 body.business .pro-panel .pro-step h2{margin:12px 0 8px}
 body.business .pro-panel .pro-step p{margin:6px 0 12px;line-height:1.45}
 @media(max-width:600px){.request-card h1{font-size:clamp(1.35rem,5.5vw,1.8rem)}.request-card .request-choices label{font-size:1rem}.request-card .actions{margin-top:10px}body.business .pro-panel .step-error:empty{display:none}}
+
+/* Suggestions overlay their own input column and never resize the search row. */
+.suggestion-field { position:relative; flex:1 1 0; min-width:0; }
+.suggestion-field > input { width:100%; }
+.service-options.suggestions {
+  position:absolute; inset:calc(100% + 4px) 0 auto; z-index:70;
+  max-height:min(17rem,40vh); overflow:auto; overscroll-behavior:contain;
+  margin:0; background:#fff; color:#172d43; border:1px solid #c4d4e3;
+  border-radius:9px; box-shadow:0 10px 25px #132f5224;
+}
+.service-options[hidden] { display:none; }
+.service-options [role=option] { display:grid; gap:2px; min-height:44px; padding:8px 11px; cursor:pointer; overflow-wrap:anywhere; }
+.service-options [role=option]+[role=option] { border-top:1px solid #e1e8f0; }
+.service-options [role=option][aria-selected=true], .service-options [role=option]:hover { background:#e8f0f8; color:#172d43; }
+.service-options small { font-size:.8rem; color:#42576b; }

@@ -19,7 +19,7 @@ const allowedNext={
 function dashboardReturn(role){
   const next=params.get('next')||'';
   const [path,fragment]=next.split('#');
-  return allowedNext[role]?.test(path)?path+((fragment==='matching-preferences'||/^job-[0-9a-f-]{36}$/i.test(fragment||''))?'#'+fragment:''):'';
+  return allowedNext[role]?.test(path)?path+((fragment==='matching-preferences'||/^(?:job|thread)-[0-9a-f-]{36}$/i.test(fragment||''))?'#'+fragment:''):'';
 }
 const accountReturn=new URLSearchParams({role:requestedRole});
 if(dashboardReturn(requestedRole))accountReturn.set('next',dashboardReturn(requestedRole));

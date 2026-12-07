@@ -77,7 +77,7 @@ if(view==='notifications'){
   left.append(updates);
 }
 const signOut=async()=>{const {error}=await db.auth.signOut();if(error)throw error;authRedirect();};
-root.replaceChildren(MushaPortal.frame({role:'pro',main,user,name:current?.business_name,avatar:logoUrl,signOut}));
+root.replaceChildren(MushaPortal.frame({role:'pro',main,user,name:current?.business_name,avatar:logoUrl,signOut,db}));
 if(location.hash)document.getElementById(location.hash.slice(1))?.scrollIntoView();
 }
 db.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT')authRedirect();});

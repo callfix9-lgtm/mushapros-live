@@ -20,10 +20,10 @@ section.id=view;
 main.append(head,section);
 const signOut=async()=>{const {error}=await db.auth.signOut();if(error)throw error;signIn('pro');};
 db.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT')signIn('pro');});
-root.replaceChildren(MushaPortal.frame({role:'pro',main,user,name:current?.business_name,avatar:logoUrl,signOut}));
+root.replaceChildren(MushaPortal.frame({role:'pro',main,user,name:current?.business_name,avatar:logoUrl,signOut,db}));
 MushaWorkspace.trackActivity(db);
 if(view==='requests'){
-const requests=section;requests.append(E('p','tools-muted','Leads match your saved services and coverage. You can claim leads free during launch.'));const requestList=E('div');requests.append(requestList);if(pe){requestList.append(E('p','tools-empty','Business profile could not be loaded. Please refresh to retry.'))}else if(!current){requestList.append(E('div','tools-empty','Complete and submit your business profile before browsing requests.'))}else{Promise.resolve().then(()=>window.MushaMarket.professional(requestList,db,{...current,owner_id:user.id})).then(()=>{if(location.hash==='#matching-preferences')document.getElementById('matching-preferences')?.scrollIntoView()}).catch(()=>requestList.append(E('p','tools-empty','Matching requests could not be loaded. Refresh to retry.')))}
+const requests=section;requests.append(E('p','tools-muted','Leads match your saved services and coverage. Open a lead to check its claim price.'));const requestList=E('div');requests.append(requestList);if(pe){requestList.append(E('p','tools-empty','Business profile could not be loaded. Please refresh to retry.'))}else if(!current){requestList.append(E('div','tools-empty','Complete and submit your business profile before browsing requests.'))}else{Promise.resolve().then(()=>window.MushaMarket.professional(requestList,db,{...current,owner_id:user.id})).then(()=>{if(location.hash==='#matching-preferences')document.getElementById('matching-preferences')?.scrollIntoView()}).catch(()=>requestList.append(E('p','tools-empty','Matching requests could not be loaded. Refresh to retry.')))}
 
 return;
 }

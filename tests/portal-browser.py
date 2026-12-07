@@ -8,8 +8,10 @@ import functools
 import json
 import os
 import re
+import struct
 import threading
 import time
+import zlib
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
@@ -53,7 +55,11 @@ class Fixture:
         self.claimed = False
         self.quoted = False
         self.messages = []
+        self.inbox_seen = False
         self.submissions = []
+        self.claims = []
+        self.credit_cost = 0
+        self.photo_uploads = []
         self.read = None
         self.staff_reads = []
         self.staff_actions = []
@@ -72,6 +78,9 @@ class Fixture:
         if request.method == "OPTIONS":
             return route.fulfill(status=204, headers=headers)
         if path.startswith("/storage/"):
+            if path.startswith(("/storage/v1/object/market-job-photos/", "/storage/v1/object/market-job-previews/")) and request.method == "POST":
+                self.photo_uploads.append(path)
+                return route.fulfill(status=200, headers=headers, json={"Key": path.removeprefix("/storage/v1/object/")})
             return route.fulfill(status=404, headers=headers, json={"message": "No image in fixture"})
         status, data = self.dispatch(path, request.method, parse_qs(url.query), request.post_data_json)
         if data is None and status == 204:
@@ -101,9 +110,32 @@ class Fixture:
             if name == "portal_staff_action":
                 self.staff_actions.append(payload)
                 return 204, None
-            if name == "claim_market_lead":
+            if name == "market_inbox":
+                last = self.messages[-1] if self.messages else None
+                return 200, [{"id":THREAD,"peer":"Fixture Business","title":"Cleaning","updated_at":NOW,
+                             "last_message":last["body"] if last else None,"last_mine":bool(last and last["sender_id"]==UID),
+                             "unread":int(any(m["sender_id"]!=UID for m in self.messages) and not self.inbox_seen)}]
+            if name == "market_inbox_unread":
+                return 200, int(any(m["sender_id"]!=UID for m in self.messages) and not self.inbox_seen)
+            if name == "market_inbox_mark_read":
+                self.inbox_seen = True
+                return 204, None
+            if name == "market_publish_request":
+                self.submissions.append(payload)
+                return 200, payload["request_id"]
+            if name == "market_lead_previews":
+                return 200, [{"id": JOB, "first_name": "Rudo", "email_mask": "r###@example.test",
+                             "phone_mask": "## ### ##78", "photo_count": 2, "repeat_customer": True,
+                             "claim_cost": self.credit_cost}]
+            if name == "market_claim_at_price":
+                self.claims.append(payload["expected_credits"])
                 self.claimed = True
                 return 200, 1
+            if name == "market_claim_details":
+                assert self.claimed
+                return 200, {"name": "Rudo Surname", "phone": "+263712345678", "email": "rudo@example.test",
+                             "whatsapp": "+263723456789", "address": "Fixture private street 10",
+                             "latitude": -17.8292, "longitude": 31.0522, "description": "Private cleaning details"}
             if name == "select_market_quote":
                 self.customer_status = "assigned"
                 return 204, None
@@ -138,9 +170,6 @@ class Fixture:
         if name == "jobs":
             if self.fail_jobs:
                 return 503, {"message": "Fixture outage"}
-            if method == "POST":
-                self.submissions.append(payload)
-                return 201, {"id": payload["id"]}
             lead = {"id": JOB, "title": "Cleaning", "service_slug": "house-cleaning", "town_slug": "harare-harare-harare",
                     "created_at": NOW, "status": self.customer_status if self.account == "customer" else "open",
                     "urgency": "Flexible", "budget_usd": 40, "claimed_count": int(self.claimed),
@@ -162,9 +191,9 @@ class Fixture:
                           "professionals": {"business_name": "Fixture Business"}}]
         if name == "messages":
             if method == "POST":
-                self.messages.append({**payload, "created_at": NOW})
+                self.messages.append({**payload, "id": f'message-{len(self.messages)+1}', "created_at": NOW})
                 return 201, None
-            return 200, self.messages
+            return 200, list(reversed(self.messages))
         return 200, []
 
 
@@ -173,7 +202,7 @@ def context(browser, origin, fixture, authenticated=True):
     ctx.set_default_timeout(8000)
     ctx.set_default_navigation_timeout(10000)
     if authenticated:
-        ctx.add_init_script(f"""if (!sessionStorage.getItem('fixture-auth-seeded')) {{
+        ctx.add_init_script(f"""if (window.top === window && location.origin === {json.dumps(origin)} && !sessionStorage.getItem('fixture-auth-seeded')) {{
             localStorage.setItem({json.dumps(KEY)}, {json.dumps(json.dumps(session(fixture.account)))});
             sessionStorage.setItem('fixture-auth-seeded','1');
         }}""")
@@ -207,9 +236,29 @@ def run(origin):
         errors = []
         print("Checking customer pages and workflows", flush=True)
         customer = Fixture()
+        customer.messages.append({"id":OTHER,"body":"Incoming fixture message","sender_id":PRO,"created_at":NOW})
         ctx = context(browser, origin, customer)
         page = ctx.new_page()
         page.on("pageerror", lambda error: errors.append(str(error)))
+        page.goto(origin + "/")
+        search = page.get_by_role("combobox",name="What can we help you with?")
+        for width in WIDTHS:
+            page.set_viewport_size({"width":width,"height":800})
+            search.fill("")
+            before = search.bounding_box()
+            search.fill("plumber")
+            options = page.get_by_role("listbox",name="Suggested services")
+            expect(options.get_by_role("option").first).to_contain_text("Plumber")
+            expect(options).not_to_contain_text("(any job)")
+            after, menu = search.bounding_box(), options.bounding_box()
+            assert before["height"] == after["height"] and menu["y"] >= after["y"] + after["height"]
+            page.keyboard.press("Escape")
+        search.fill("plumber")
+        search.press("ArrowDown")
+        search.press("Enter")
+        expect(search).to_have_value("Plumber")
+        search.fill("cleaner")
+        expect(page.get_by_role("option").first).to_contain_text("Cleaner")
         for sub, heading in [("", "Your dashboard"), ("requests/", "My requests"), ("messages/", "Messages"),
                              ("notifications/", "Notifications"), ("settings/", "Settings")]:
             check_layout(page, origin, "/dashboard/customer/" + sub, heading)
@@ -227,11 +276,24 @@ def run(origin):
         page.get_by_role("button", name="Mark as read").click()
         expect(page.get_by_text("Read", exact=True)).to_be_visible()
         assert customer.read
-        page.goto(origin + "/dashboard/customer/messages/")
-        page.get_by_text("Cleaning · Fixture Business", exact=False).click()
+        page.goto(origin + "/dashboard/customer/requests/")
+        expect(page.get_by_role("link",name="Messages, 1 unread")).to_be_visible()
+        page.get_by_role("link",name="Messages, 1 unread").click()
+        expect(page.get_by_role("link",name=re.compile("Fixture Business.*1 unread"))).to_be_visible()
+        page.get_by_role("link",name=re.compile("Fixture Business.*1 unread")).click()
+        expect(page.get_by_role("list",name="Messages in this conversation").get_by_text("Incoming fixture message")).to_be_visible()
+        expect(page.get_by_role("link",name="Messages",exact=True)).to_be_visible()
+        assert customer.inbox_seen
         page.get_by_label("Message", exact=True).fill("A fixture message")
         page.get_by_role("button", name="Send message").click()
-        expect(page.get_by_text("You: A fixture message")).to_be_visible()
+        expect(page.get_by_role("list",name="Messages in this conversation").get_by_text("A fixture message",exact=True)).to_be_visible()
+        page.get_by_role("button",name="Back to conversations").click()
+        expect(page.get_by_role("searchbox",name="Search conversations")).to_be_visible()
+        customer.inbox_seen = False
+        customer.messages.append({"id":THREAD,"body":"Another incoming message","sender_id":PRO,"created_at":NOW})
+        page.evaluate("dispatchEvent(new Event('online'))")
+        expect(page.get_by_role("link",name="Messages, 1 unread")).to_be_visible()
+        expect(page.get_by_text("Another incoming message",exact=True)).to_be_visible()
         page.goto(origin + "/dashboard/customer/requests/#job-" + JOB)
         page.get_by_role("button", name="Select this professional").click()
         expect(page.get_by_text("Professional selected", exact=True)).to_be_visible()
@@ -261,10 +323,26 @@ def run(origin):
         click_continue(page)
         expect(page.get_by_role("heading", name="What is your telephone number?")).to_be_visible()
         click_continue(page)
-        page.locator("#contact-answer").select_option("none")
+        page.locator("#contact-answer").select_option("other")
         click_continue(page)
+        page.locator("#contact-answer").fill("+263723456789")
+        click_continue(page)
+        ctx.grant_permissions(["geolocation"],origin=origin)
+        ctx.set_geolocation({"latitude":-17.8292,"longitude":31.0522})
+        page.get_by_label("Job-site address or landmark (optional)").fill("Fixture street 10")
+        page.get_by_role("button",name="Use my current location").click()
+        expect(page.get_by_text("Exact location pin attached.")).to_be_visible()
+        click_continue(page)
+        expect(page.get_by_role("heading", name="Do you have photos of the job?")).to_be_visible()
+        def chunk(kind, contents):
+            return struct.pack(">I",len(contents)) + kind + contents + struct.pack(">I",zlib.crc32(kind+contents))
+        png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR",struct.pack(">IIBBBBB",16,16,8,2,0,0,0))
+        png += chunk(b"IDAT",zlib.compress((b"\x00" + b"\x33\x99\x66"*16)*16)) + chunk(b"IEND",b"")
+        page.get_by_label("Choose job photos",exact=True).set_input_files({"name":"fixture.png","mimeType":"image/png","buffer":png})
+        expect(page.get_by_text("fixture.png", exact=True)).to_be_visible()
         click_continue(page)
         expect(page.get_by_role("heading", name="Review your request")).to_be_visible()
+        page.get_by_role("checkbox",name=re.compile("Share my full contact details")).check()
         page.evaluate("Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>false}); dispatchEvent(new Event('offline'))")
         expect(page.get_by_text("Offline", exact=True)).to_be_visible()
         page.get_by_role("button", name="Submit free request").click()
@@ -272,7 +350,12 @@ def run(origin):
         page.evaluate("delete navigator.onLine; dispatchEvent(new Event('online'))")
         page.get_by_role("button", name="Submit free request").click()
         expect(page.get_by_role("heading", name="Request submitted")).to_be_visible()
-        assert customer.submissions[0]["description"] == "Clean the kitchen"
+        assert customer.submissions[0]["request_data"]["description"] == "Clean the kitchen"
+        assert customer.submissions[0]["contact_data"]["share_with_claimants"] is True
+        assert customer.submissions[0]["contact_data"]["address"] == "Fixture street 10"
+        assert customer.submissions[0]["contact_data"]["latitude"] == -17.8292
+        assert customer.submissions[0]["contact_data"]["whatsapp"] == "+263723456789"
+        assert len(customer.photo_uploads)==2
         page.goto(origin + "/dashboard/staff/")
         expect(page.get_by_role("heading",name="Access restricted")).to_be_visible()
         assert not customer.staff_reads
@@ -288,8 +371,15 @@ def run(origin):
             ("tools/credits/", "Credit wallet"), ("tools/estimator/", "Job estimator"), ("tools/settings/", "Business settings")]:
             check_layout(page, origin, "/dashboard/pro/" + sub, heading)
         page.goto(origin + "/dashboard/pro/tools/requests/")
+        expect(page.get_by_text("Email: r###@example.test",exact=True)).to_be_visible()
+        expect(page.get_by_text("Returning customer",exact=True)).to_be_visible()
+        expect(page.get_by_text("2 job photos available after claim",exact=True)).to_be_visible()
+        expect(page.get_by_text("Rudo Surname",exact=True)).to_have_count(0)
         page.get_by_role("button", name="Claim lead free").click()
         expect(page.get_by_text("4 of 5 slots available")).to_be_visible()
+        expect(page.get_by_text("Rudo Surname",exact=True)).to_be_visible()
+        page.get_by_text("Job-site address and directions",exact=True).click()
+        expect(page.get_by_role("link",name="Get directions in Google Maps")).to_have_attribute("href",re.compile("destination=-17.8292%2C31.0522"))
         page.get_by_label("Quotation in US dollars").fill("38")
         page.get_by_label("What does your price include?").fill("Cleaning and supplies")
         page.get_by_role("button", name="All leads").click()
@@ -297,10 +387,24 @@ def run(origin):
         page.get_by_role("button", name="Send quotation").click()
         page.get_by_role("button", name="Quotations", exact=True).click()
         expect(page.get_by_text("Your quotation", exact=False)).to_be_visible()
-        assert pro.claimed and pro.quoted
+        assert pro.claimed and pro.quoted and pro.claims == [0]
         page.get_by_role("button", name="Sign out").click()
         expect(page).to_have_url(re.compile(r"/account/\?.*role=pro"))
         assert page.evaluate(f"localStorage.getItem({json.dumps(KEY)})") is None
+        ctx.close()
+
+        print("Checking opt-in paid claim confirmation", flush=True)
+        paid = Fixture("pro")
+        paid.credit_cost = 5
+        ctx = context(browser, origin, paid)
+        page = ctx.new_page()
+        page.goto(origin + "/dashboard/pro/tools/requests/")
+        page.get_by_role("button",name="Review claim · 5 credits").click()
+        expect(page.get_by_text("5 credits will be deducted",exact=False)).to_be_visible()
+        assert not paid.claims
+        page.get_by_role("button",name="Confirm claim").click()
+        expect(page.get_by_text("Rudo Surname",exact=True)).to_be_visible()
+        assert paid.claims == [5]
         ctx.close()
 
         print("Checking staff role views", flush=True)

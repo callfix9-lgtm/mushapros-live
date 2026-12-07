@@ -32,3 +32,13 @@ Provision Super Administrators using the existing server-side procedure. The sta
 - `tests/staff-portal-local.cjs` uses PGlite on a disposable PostgreSQL database. Install `@electric-sql/pglite` outside the production project and make it available through `NODE_PATH`. The test applies the actual lead claim and portal migrations, runs the existing five-slot rollback test and exercises the database role matrix and proof rules.
 
 For final release, test actual confirmation and recovery emails, Supabase Realtime delivery, proof uploads from the intended staff ingestion workflow and a complete two-account journey on staging. Online and offline status uses the browser's connectivity signal. Request, quote, message and contact drafts survive reloads in the current browser tab. Drafts require an initial connection to open the relevant workspace, and submissions require a connection.
+
+## Lead intake, photos and inbox follow-up
+
+After the earlier portal migrations, stage `database/lead-intake-and-unlock.sql` and then `database/market-inbox.sql` before publishing this frontend. The first adds a single request-and-contact transaction, opted-in contact sharing, private answer storage, a small JPEG preview bucket and an atomic priced-claim operation. It initializes paid claims to **off**. Test any future activation in staging. The confirm screen and database both check the current price. Legacy clients can use their free endpoint while launch pricing is off. Older jobs keep their existing privacy choices. Existing attachments display a placeholder until a generated preview is available.
+
+New uploads save a separate 16-pixel preview and a full-size job image. The browser re-encodes uploads to strip image metadata. Preview and original files have separate Storage authorization. The original stays subject to the existing claim-aware rules. Google Maps directions open only from the exact address or coordinates accepted for a claimed job.
+
+The inbox persists independent read positions for each participant. It refreshes via existing message notifications and a fallback poll when the portal is open. It gives customers and businesses in-app unread counts. Browser push, WhatsApp delivery and email delivery are separate from the in-app inbox.
+
+The [service search catalogue](service-search-terms.csv) lists the service names, families and aliases used by search.

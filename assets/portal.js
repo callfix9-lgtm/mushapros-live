@@ -73,7 +73,70 @@
     return indicator;
   }
 
-  function frame({role, main, user, name, avatar, signOut, navigation = routes[role]}) {
+  const messageListeners = new WeakMap();
+  function listenForMessages(db,user,callback) {
+    let listeners = messageListeners.get(db);
+    if (!listeners) {
+      listeners = new Set();
+      messageListeners.set(db,listeners);
+      const refresh = () => { if (!document.hidden && navigator.onLine) listeners.forEach(run=>run()); };
+      const channel = db.channel('musha-inbox-'+user.id).on('postgres_changes',{
+        event:'INSERT',schema:'public',table:'notifications',filter:'recipient_id=eq.'+user.id
+      }, payload=>{ if (payload.new.title==='New marketplace message') refresh(); }).subscribe();
+      const timer=setInterval(refresh,15000);
+      document.addEventListener('visibilitychange',refresh);
+      window.addEventListener('online',refresh);
+      window.addEventListener('pagehide',event=>{
+        if (event.persisted) return;
+        clearInterval(timer);
+        document.removeEventListener('visibilitychange',refresh);
+        window.removeEventListener('online',refresh);
+        db.removeChannel(channel);
+      });
+    }
+    listeners.add(callback);
+    return () => listeners.delete(callback);
+  }
+
+  function unreadBadge(db,user,role,links) {
+    const badges = links.map(link=>{
+      const badge=el('span','portal-unread');
+      badge.hidden=true;
+      badge.setAttribute('aria-hidden','true');
+      link.append(badge);
+      return badge;
+    });
+    const announcement=el('span','workspace-sr-only');
+    announcement.setAttribute('role','status');
+    links[0].after(announcement);
+    let updating=false, previous;
+    async function refresh() {
+      if (!links.some(link=>link.isConnected)) {
+        stop();
+        window.removeEventListener('musha-inbox-updated',refresh);
+        return;
+      }
+      if (updating || !navigator.onLine) return;
+      updating=true;
+      try {
+        const {data,error}=await MushaWorkspace.withTimeout(db.rpc('market_inbox_unread',{workspace:role}));
+        if(error||data==null)return;
+        if(data>0 && previous!=null && data>previous)announcement.textContent='You have '+data+' unread '+(data===1?'message':'messages')+'.';
+        previous=data;
+        for (let index=0;index<badges.length;index++) {
+          const badge=badges[index];
+          badge.hidden=data===0;
+          badge.textContent=data>99?'99+':String(data);
+          links[index].setAttribute('aria-label',data>0?'Messages, '+data+' unread':'Messages');
+        }
+      } catch {} finally { updating=false; }
+    }
+    const stop=listenForMessages(db,user,refresh);
+    window.addEventListener('musha-inbox-updated',refresh);
+    queueMicrotask(refresh);
+  }
+
+  function frame({role, main, user, name, avatar, signOut, db, navigation = routes[role]}) {
     main.id = 'portal-main';
     main.tabIndex = -1;
     const shell = el('div','portal-frame');
@@ -92,11 +155,13 @@
     nav.id = 'portal-navigation';
     nav.setAttribute('aria-label','Workspace navigation');
     const path = location.pathname.replace(/index\.html$/,'').replace(/\/?$/,'/');
+    let inboxLink;
     for (const [label, href, glyph, active] of navigation) {
       const item = anchor('',href);
       item.append(icon(glyph),el('span',null,label));
       if (active ?? path===href) item.setAttribute('aria-current','page');
       nav.append(item);
+      if(label==='Messages')inboxLink=item;
     }
     const menu = el('button','portal-menu','Menu');
     menu.type = 'button';
@@ -135,11 +200,22 @@
     rail.append(brand,menu,nav,bottom);
     const content = el('div','portal-content');
     const top = el('header','portal-top');
-    top.append(el('span','portal-location',nav.querySelector('[aria-current]')?.textContent || 'Workspace'),connection());
+    top.append(el('span','portal-location',nav.querySelector('[aria-current]')?.textContent || 'Workspace'));
+    const tools = el('div','portal-top-actions');
+    if (inboxLink) {
+      const quickInbox=anchor('',inboxLink.href,'portal-quick-inbox');
+      quickInbox.append(icon('chat'),el('span',null,'Messages'));
+      tools.append(quickInbox);
+      if (db) unreadBadge(db,user,role,[inboxLink,quickInbox]);
+    }
+    tools.append(connection());
+    top.append(tools);
     content.append(top,main);
     shell.append(skip,rail,content);
     return shell;
   }
+
+  const serviceTitle = job => job.requested_service || (job.title || 'Service request').replace(/\s*\(any job\)$/i,'');
 
   const notificationFields = 'id,title,body,read_at,created_at';
 
@@ -153,6 +229,7 @@
       const item = el('li','portal-notification');
       const body = el('div');
       body.append(el('strong',null,row.title || 'Notification'),el('p',null,row.body),el('small',null,date(row.created_at)));
+      if(row.title==='New marketplace message')body.append(anchor('Open messages','/dashboard/'+document.body.dataset.role+'/messages/','portal-link'));
       item.append(body);
       if (!row.read_at) {
         const button = el('button','portal-outline','Mark as read');
@@ -198,5 +275,5 @@
     return () => { try { sessionStorage.removeItem(storageKey); } catch {} };
   }
 
-  window.MushaPortal = {frame, connection, notifications, notificationFields, el, anchor, icon, date, draft};
+  window.MushaPortal = {frame, connection, notifications, notificationFields, el, anchor, icon, date, draft, serviceTitle, listenForMessages};
 })();

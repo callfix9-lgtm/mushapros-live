@@ -46,7 +46,7 @@
       }
     }catch{}
     const persist=()=>{try{sessionStorage.setItem(key,JSON.stringify(draft));}catch{}};
-    let index=0,busy=false;
+    let index=0,busy=false,photos=[];
     draft.fields ||= {};
     const service=()=>[...searchableServices,...serviceFamilies.filter(item=>item.slug==='other-service')].find(item=>item.slug===draft.service);
     const remoteEligible=item=>!!item&&(item.remote||modes27[item.slug]==='both');
@@ -64,23 +64,24 @@
       ...(emergency()?[]:[['urgency','When do you need help?']]),
       ['budget','What is your budget in US dollars?'],
       ['name','What is your full name?'],['phone','What is your telephone number?'],
-      ['whatsapp','Can staff reach you on WhatsApp?'],
+      ['whatsapp','Is your phone number on WhatsApp?'],
       ...(draft.contact?.waMode==='other'?[['whatsapp-number','What is your WhatsApp number?']]:[]),
-      ...(remote()?[]:[['site','Where is the job site?']]),['review','Review your request']
+      ...(remote()?[]:[['site','Where is the job site?']]),
+      ...(user?[['photos','Do you have photos of the job?']]:[]),['review','Review your request']
     ];
-    if(returning)index=steps().length-1;
+    if(returning)index=steps().findIndex(([key])=>key==='photos');
     else index=Math.max(0,steps().findIndex(([key])=>key===draft.step));
 
     function renderService(){
       const input=document.createElement('input');
       Object.assign(input,{id:'service-answer',maxLength:100,required:true,placeholder:'Try plumber or blocked drain',
-        value:draft.requestedService||service()?.name||initialQuery});
+        value:draft.requestedService||(service()&&customerServiceLabel(service()))||initialQuery});
       input.setAttribute('aria-labelledby','question');
       field.append(input);
       customChoice=draft.requestedService||null;
       serviceSearch=attachSearch(input,{onSelect:()=>{customChoice=null;saveFields();},
         onCustom:query=>{customChoice=query;saveFields();next.focus();}});
-      input.addEventListener('input',()=>{customChoice=null;});
+      input.addEventListener('input',()=>{customChoice=null;delete input.dataset.serviceSlug;});
     }
     function renderLocation(){
       const town=document.createElement('input');
@@ -91,7 +92,7 @@
       attachTownSearch(town,places,{labelOf:townLabel});
     }
 
-    function inputs() { return [...field.querySelectorAll('input,select,textarea')]; }
+    function inputs() { return [...field.querySelectorAll('input:not([type=file]),select,textarea')]; }
     function saveFields() {
       const step=steps()[index]?.[0];
       if(!step)return;
@@ -125,7 +126,7 @@
       get('step').textContent = 'Service request · Step ' + (index+1) + ' of ' + items.length;
       updateProgress(index+1,items.length);
       question.textContent = title;
-      field.replaceChildren(); get('error').textContent = '';
+      field.replaceChildren(); get('error').textContent = '';get('skip-photos')?.remove();
       back.hidden = !index; next.hidden = false;
       next.textContent = name === 'review' ? (user?'Submit free request':'Sign in to submit') : 'Continue';
       if(name==='service'){
@@ -136,7 +137,7 @@
         const input=document.createElement(name==='whatsapp'?'select':'input');
         input.id='contact-answer';input.required=true;input.setAttribute('aria-labelledby','question');
         if(name==='whatsapp'){
-          for(const [value,label] of [['','Choose an option'],['same','Yes, same number'],['other','Yes, a different number'],['none','No WhatsApp']]) input.add(new Option(label,value));
+          for(const [value,label] of [['','Choose an option'],['same','Yes, same number'],['other','Yes, a different number'],['none','Skip — I don’t use WhatsApp']]) input.add(new Option(label,value));
           input.value=draft.contact?.waMode||'';
         }else{
           input.maxLength=name==='name'?100:30;
@@ -147,20 +148,68 @@
           if(name!=='name')input.placeholder='Include the country code';
         }
         field.append(input);
-        if(name==='phone')field.append('Only authorised MushaPros staff can access these contact details.');
+        if(name==='phone')field.append('Approved professionals who claim your request can use this number to contact you.');
       }else if(name==='site'){
-        const label=document.createElement('label');label.textContent='Job-site address or landmark (optional)';const address=document.createElement('textarea');address.id='site-address';address.maxLength=300;address.rows=2;address.value=draft.site?.address||'';label.append(address);field.append(label);
-        const note=document.createElement('p');note.textContent='If you are at the job site, share a one-time location pin. Otherwise skip or enter the job-site address. Staff can use it to coordinate assistance.';
-        const pin=document.createElement('button');pin.type='button';pin.textContent='Share current job-site location';const clear=document.createElement('button');clear.type='button';clear.className='secondary';clear.textContent='Remove location pin';const info=document.createElement('p');info.setAttribute('role','status');
-        const show=()=>{const has=Number.isFinite(draft.site?.lat)&&Number.isFinite(draft.site?.lon);info.textContent=has?'Location pin attached privately.':'No location pin attached.';clear.hidden=!has;};
-        pin.onclick=()=>{if(!navigator.geolocation){info.textContent='Location unavailable. Enter the address instead.';return;}pin.disabled=true;info.textContent='Requesting permission…';navigator.geolocation.getCurrentPosition(pos=>{draft.site={...draft.site,address:address.value,lat:pos.coords.latitude,lon:pos.coords.longitude};persist();pin.disabled=false;show();},()=>{pin.disabled=false;info.textContent='Location unavailable or permission declined. You can continue without it.';},{enableHighAccuracy:true,timeout:15000,maximumAge:0});};
-        clear.onclick=()=>{draft.site={address:address.value};persist();show();};field.append(note,pin,clear,info);show();
+        const label=document.createElement('label');
+        label.textContent='Job-site address or landmark (optional)';
+        const address=Object.assign(document.createElement('textarea'),{id:'site-address',maxLength:300,rows:2,value:draft.site?.address||''});
+        label.append(address);
+        const pin=Object.assign(document.createElement('button'),{type:'button',textContent:'Use my current location'});
+        const clear=Object.assign(document.createElement('button'),{type:'button',className:'secondary',textContent:'Remove pin'});
+        const map=Object.assign(document.createElement('button'),{type:'button',className:'secondary',textContent:'Preview on map'});
+        const mapFrame=document.createElement('div');mapFrame.className='request-location-map';
+        const info=document.createElement('p');info.setAttribute('role','status');
+        const town=places.find(place=>place.slug===draft.town);
+        const hasPin=()=>Number.isFinite(draft.site?.lat)&&Number.isFinite(draft.site?.lon);
+        function update(){
+          info.textContent=hasPin()?'Exact location pin attached.':town?'Approximate area: '+townLabel(town):'You can enter an address or continue without a pin.';
+          clear.hidden=!hasPin();
+          map.hidden=!hasPin()&&!(Number.isFinite(town?.latitude)&&Number.isFinite(town?.longitude));
+        }
+        pin.onclick=()=>{
+          if(!navigator.geolocation){info.textContent='Location unavailable. Enter the address instead.';return;}
+          pin.disabled=true;info.textContent='Requesting location permission…';
+          navigator.geolocation.getCurrentPosition(pos=>{
+            draft.site={address:address.value,lat:pos.coords.latitude,lon:pos.coords.longitude};
+            persist();pin.disabled=false;update();
+          },()=>{
+            pin.disabled=false;info.textContent='Location unavailable or permission declined. You can enter the address instead.';
+          },{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+        };
+        clear.onclick=()=>{draft.site={address:address.value};persist();mapFrame.replaceChildren();update();
+          if(Number.isFinite(town?.latitude)&&Number.isFinite(town?.longitude))renderMap(false);};
+        function renderMap(exact){
+          const [lat,lon,span]=exact?[draft.site.lat,draft.site.lon,.01]:[town.latitude,town.longitude,.18];
+          const url=new URL('https://www.openstreetmap.org/export/embed.html');
+          url.searchParams.set('bbox',[lon-span,lat-span,lon+span,lat+span].join(','));
+          url.searchParams.set('layer','mapnik');
+          if(exact)url.searchParams.set('marker',lat+','+lon);
+          const frame=document.createElement('iframe');frame.title=exact?'Exact location pin':'Approximate service area';frame.loading='lazy';
+          frame.referrerPolicy='no-referrer';frame.src=url.href;
+          mapFrame.replaceChildren(frame);
+        }
+        map.onclick=()=>renderMap(hasPin());
+        const actions=document.createElement('div');actions.className='request-location-actions';actions.append(pin,map,clear);
+        field.append(label,actions,info,mapFrame);update();
+        if(Number.isFinite(town?.latitude)&&Number.isFinite(town?.longitude))renderMap(false);
+      }else if(name==='photos'){
+        const note=document.createElement('p');
+        note.textContent='Optional. Add up to five JPG, PNG or WebP photos, up to 5 MB each. Matching professionals can see blurred previews. Full photos are available after a claim.';
+        const picker=MushaRequestPhotos.picker({files:photos,onChange:items=>{photos=items;},
+          onError:message=>{get('error').textContent=message;}});
+        field.append(note,picker.root);
       }else if (name === 'review') {
         const list = document.createElement('dl');
-        for (const [label,value] of [['Service',draft.requestedService||service()?.name],['Location',remote()?'Remote':townLabel(places.find(p=>p.slug===draft.town))],...MushaQuestions.entries(draft.service,draft.answers),['Details',draft.description],['Timing',emergency()?'Emergency':draft.urgency],['Budget','US$'+draft.budget],['Contact',draft.contact?.name||''],['Phone',draft.contact?.phone||''],['WhatsApp',draft.contact?.whatsapp||'Not available'],['Private job-site details',remote()?'Remote':(draft.site?.address||'No address supplied')+(Number.isFinite(draft.site?.lat)?' · Location pin attached':'')]]) {
+        for (const [label,value] of [['Service',draft.requestedService||(service()&&customerServiceLabel(service()))],['Location',remote()?'Remote':townLabel(places.find(p=>p.slug===draft.town))],...MushaQuestions.entries(draft.service,draft.answers),['Details',draft.description],['Timing',emergency()?'Emergency':draft.urgency],['Budget','US$'+draft.budget],['Contact',draft.contact?.name||''],['Phone',draft.contact?.phone||''],['WhatsApp',draft.contact?.whatsapp||'Not available'],['Email',user?.email||'Provided when you verify your account'],['Job photos',String(photos.length)],['Private job-site details',remote()?'Remote':(draft.site?.address||'No address supplied')+(Number.isFinite(draft.site?.lat)?' · Location pin attached':'')]]) {
           list.append(Object.assign(document.createElement('dt'),{textContent:label}),Object.assign(document.createElement('dd'),{textContent:value}));
         }
-        field.append(list,draft.requestedService?'Professionals who take other service requests can see this job. Please leave out personal contact information.':'Matching approved professionals can read your request. Please leave out personal contact information.');
+        field.append(list);
+        if(user){
+          const consent=document.createElement('label');consent.className='request-consent';
+          const checkbox=Object.assign(document.createElement('input'),{type:'checkbox',required:true,id:'share-request'});
+          consent.append(checkbox,document.createTextNode('Share my full contact details and job-site address or pin with authorized staff and up to five approved professionals who claim this request.'));
+          field.append(consent);
+        }
       } else {
         const choices = name==='mode' ? [['local','In person'],['remote','Remote']] : name==='urgency' ? ['Today','This week','Flexible'].map(v=>[v,v]) : null;
         if(questionOptions){
@@ -192,15 +241,19 @@
     back.onclick=()=>{if(!busy && index)move(index-1);};
     function finish() {
       try {sessionStorage.removeItem(key);} catch {}
+      get('skip-photos')?.remove();get('error').textContent='';
       question.textContent='Request submitted';get('step').textContent='Confirmation';updateProgress(steps().length,steps().length,true);
-      field.replaceChildren('You can track this request and compare quotations in your dashboard. ',link('View my requests','/dashboard/customer/requests/'));
+      const message=document.createElement('p');
+      message.textContent='Your request has been sent to the MushaPros marketplace. Matching professionals who claim it can contact you directly using the details you provided.';
+      field.replaceChildren(message,link('View request (optional)','/dashboard/customer/requests/#job-'+draft.id));
       back.hidden=true;next.hidden=true;question.focus();
     }
     get('requestForm').onsubmit=async event=>{
       event.preventDefault();if(busy || next.hidden)return;
       const [name,,questionOptions,multiple]=steps()[index];
       if(name==='service'){
-        const value=get('service-answer').value.trim(), entry=exactService(value);
+        const input=get('service-answer');
+        const value=input.value.trim(), entry=exactService(input.dataset.serviceSlug||value);
         const requested=customChoice===value&&value.length>=3?value:null;
         if(!entry&&!requested){
           serviceSearch.draw();get('error').textContent='Choose a suggested service, or select your own description.';return;
@@ -246,6 +299,7 @@
         move(index+1);return;
       }
       if(name==='site'){draft.site={...draft.site,address:get('site-address').value.trim()};move(index+1);return;}
+      if(name==='photos'){move(index+1);return;}
       if(name!=='review'){
         const value=get('answer').value.trim();
         if(name==='description'&&value.length<5){get('error').textContent='Please add a little more detail.';return;}
@@ -267,17 +321,31 @@
       try {
         const auth=await db.auth.getUser();
         if(auth.data.user?.id!==user.id) throw new Error('Your session changed. Sign in again with the account that started this request.');
-        const profile=await db.from('profiles').upsert({id:user.id,full_name:draft.contact?.name||savedProfile.full_name||null,phone:draft.contact?.phone||savedProfile.phone||null},{onConflict:'id'});
-        if(profile.error) throw profile.error;
-        const result=await db.from('jobs').insert({id:draft.id,customer_id:user.id,title:service().name,
-          service_slug:draft.service,town_slug:remote()?null:draft.town,work_mode:remote()?'remote':'local',
-          requested_service:draft.requestedService||null,service_answers:draft.answers,description:draft.description,budget_usd:Number(draft.budget),urgency:emergency()?'Today':draft.urgency,wa_mode:draft.contact?.waMode||'none'}).select('id').single();
-        if(result.error){
-          if(result.error.code!=='23505') throw result.error;
-          const saved=await db.from('jobs').select('id').eq('id',draft.id).eq('customer_id',user.id).maybeSingle();
-          if(!saved.data) throw result.error;
+        const entry=service();
+        const result=await db.rpc('market_publish_request',{
+          request_id:draft.id,
+          request_data:{title:entry.name,service_slug:draft.service,town_slug:remote()?null:draft.town,
+            work_mode:remote()?'remote':'local',requested_service:draft.requestedService||null,
+            service_answers:draft.answers,description:draft.description,budget_usd:Number(draft.budget),
+            urgency:emergency()?'Today':draft.urgency,wa_mode:draft.contact?.waMode||'none'},
+          contact_data:{name:draft.contact?.name,phone:draft.contact?.phone,whatsapp:draft.contact?.whatsapp,
+            address:remote()?null:draft.site?.address,latitude:remote()?null:draft.site?.lat,
+            longitude:remote()?null:draft.site?.lon,share_with_claimants:get('share-request').checked}
+        });
+        if(result.error)throw result.error;
+        if(photos.length){
+          next.textContent='Uploading photos…';
+          try {await MushaRequestPhotos.upload(db,user.id,draft.id,photos);}
+          catch {
+            get('error').textContent='Your request is posted. Photos could not be fully uploaded. Retry, or continue without the remaining photos.';
+            next.textContent='Retry photos';
+            if(!get('skip-photos')){
+              const skip=Object.assign(document.createElement('button'),{id:'skip-photos',type:'button',className:'secondary',textContent:'Finish without remaining photos'});
+              skip.onclick=finish;get('error').after(skip);
+            }
+            return;
+          }
         }
-        const contact=await db.from('job_contacts').upsert({job_id:draft.id,customer_id:user.id,phone:draft.contact?.phone||null,whatsapp:draft.contact?.whatsapp||null,email:user.email,address:remote()?null:(draft.site?.address||null),exact_lat:remote()?null:(draft.site?.lat??null),exact_lon:remote()?null:(draft.site?.lon??null)},{onConflict:'job_id'});if(contact.error)throw contact.error;
         finish();
       } catch(err){get('error').textContent=err.message||'Unable to confirm submission. Please retry.';next.textContent='Retry submission';}
       finally{busy=false;next.disabled=false;back.disabled=false;}
