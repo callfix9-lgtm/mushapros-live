@@ -10,7 +10,7 @@
   const navigate = () => signIn('customer');
   const db = MushaWorkspace.client();
   const requestLink = () => anchor('New request','/request/','portal-primary');
-  const pretty = value => ({open:'Awaiting quotations',quoted:'Quotations received',assigned:'Professional selected',
+  const pretty = value => ({open:'Finding professionals',quoted:'Quotations received',assigned:'Professional selected',
     completed:'Completed',cancelled:'Cancelled'})[value] || 'Pending';
 
   function panel(title) {
@@ -63,16 +63,16 @@
       notifications(notices,db,user,result.data);
       return;
     }
-    const requests = panel(isOverview?'Recent requests':'Request history');
+    const requests = panel(isOverview?'Recent requests':'My service requests');
     main.append(requests);
     const loading = MushaWorkspace.loadingRow(requests);
-    const result = await MushaWorkspace.withTimeout(db.from('jobs').select('id,title,requested_service,status,created_at,service_slug,town_slug')
+    const result = await MushaWorkspace.withTimeout(db.from('jobs').select('id,title,requested_service,status,created_at,service_slug,town_slug,claimed_count')
       .eq('customer_id',user.id).order('created_at',{ascending:false}).limit(isOverview?5:50));
     loading.remove();
     if (result.error) return failure(requests,'Requests could not be loaded.');
     const jobs = result.data;
     if (!jobs.length) {
-      requests.append(el('p','portal-empty','No requests yet. Start a request to receive quotations from matching professionals.'));
+      requests.append(el('p','portal-empty','No requests yet. Start a request to connect with matching professionals.'));
       return;
     }
     if (isOverview) {
@@ -123,6 +123,11 @@
       tools.append(anchor('Request again','/request/?'+new URLSearchParams({
         service:job.requested_service||job.service_slug||job.title,location:job.town_slug||''
       }),'portal-link'));
+      const progress = el('p','portal-status');
+      const count = job.claimed_count;
+      progress.textContent = Number.isInteger(count) ? count+' of 5 professionals claimed' : 'Claim count unavailable';
+      const next = el('p',null,job.status==='open' ? (count>0 ? 'Review interested professionals and contact them when available.' : 'We are finding matching professionals for your request.') : 'Review your request details below.');
+      tools.prepend(progress,next);
       row.append(title,tools);
       list.append(row);
     }
