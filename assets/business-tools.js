@@ -23,7 +23,7 @@ db.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT')signIn('pro');});
 root.replaceChildren(MushaPortal.frame({role:'pro',main,user,name:current?.business_name,avatar:logoUrl,signOut,db}));
 MushaWorkspace.trackActivity(db);
 if(view==='requests'){
-const requests=section;requests.append(E('p','tools-muted','Leads match your saved services and coverage. Open a lead to check its claim price.'));const requestList=E('div');requests.append(requestList);if(pe){requestList.append(E('p','tools-empty','Business profile could not be loaded. Please refresh to retry.'))}else if(!current){requestList.append(E('div','tools-empty','Complete and submit your business profile before browsing requests.'))}else{Promise.resolve().then(()=>window.MushaMarket.professional(requestList,db,{...current,owner_id:user.id})).then(()=>{if(location.hash==='#matching-preferences')document.getElementById('matching-preferences')?.scrollIntoView()}).catch(()=>requestList.append(E('p','tools-empty','Matching requests could not be loaded. Refresh to retry.')))}
+const requests=section;const special=E('a','portal-outline','Special requests');special.href='/dashboard/pro/tools/requests/?tab=special';const leads=E('a','portal-outline','Matching leads');leads.href='/dashboard/pro/tools/requests/';requests.append(leads,special);if(new URLSearchParams(location.search).get('tab')==='special'){await MushaDirect.inbox(requests,db,'pro');return;}requests.append(E('p','tools-muted','Leads match your saved services and coverage. Open a lead to check its claim price.'));const requestList=E('div');requests.append(requestList);if(pe){requestList.append(E('p','tools-empty','Business profile could not be loaded. Please refresh to retry.'))}else if(!current){requestList.append(E('div','tools-empty','Complete and submit your business profile before browsing requests.'))}else{Promise.resolve().then(()=>window.MushaMarket.professional(requestList,db,{...current,owner_id:user.id})).then(()=>{if(location.hash==='#matching-preferences')document.getElementById('matching-preferences')?.scrollIntoView()}).catch(()=>requestList.append(E('p','tools-empty','Matching requests could not be loaded. Refresh to retry.')))}
 
 return;
 }
@@ -56,6 +56,7 @@ const securityLink=E('a','business-action settings-link','Manage account securit
 const account=panel('Business profile','Manage your registered business details and approval.');
 const profileLink=E('a','business-action settings-link','View business profile');profileLink.href='/dashboard/pro/profile/';account.append(profileLink);
 sg.append(matching,account,security);
+if(current?.status==='approved')await MushaDirect.contactSettings(sg,db,current).catch(()=>sg.append(E('p',null,'Business contact settings could not be loaded.')));
 }
 init().catch(()=>{
   const target=root.querySelector('.tools-section')||root;
