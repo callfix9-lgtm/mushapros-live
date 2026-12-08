@@ -234,8 +234,8 @@ window.MushaMarket = (() => {
     let activeFilter=jobsView?'all':location.hash.startsWith('#job-')?'all':'available';
     let rendered=[], searchText='', shownLimit=30, cursor=null, cursorHistory=[], nextCursor=null, queryRevision=0, searchTimer;
     const search=element('input');search.type='search';search.placeholder='Search service, town or suburb';search.setAttribute('aria-label','Search matching requests nationwide');search.className='lead-search';
-    const more=element('button','Show more');more.type='button';more.className='portal-outline';more.hidden=true;more.onclick=()=>{if(!nextCursor)return;cursorHistory.push(cursor);cursor=nextCursor;queryRevision++;refreshJobs();};
-    const previous=element('button','Previous page');previous.type='button';previous.className='portal-outline';previous.hidden=true;previous.onclick=()=>{if(!cursorHistory.length)return;cursor=cursorHistory.pop();queryRevision++;refreshJobs();};
+    const more=element('button','Show more');more.type='button';more.className='portal-outline';more.hidden=true;more.onclick=()=>{if(updating||!nextCursor)return;cursorHistory.push(cursor);cursor=nextCursor;queryRevision++;refreshJobs();};
+    const previous=element('button','Previous page');previous.type='button';previous.className='portal-outline';previous.hidden=true;previous.onclick=()=>{if(updating||!cursorHistory.length)return;cursor=cursorHistory.pop();queryRevision++;refreshJobs();};
     function resetPage(){cursor=null;cursorHistory=[];nextCursor=null;queryRevision++;}
     search.oninput=()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>{searchText=search.value.trim().toLowerCase();resetPage();refreshJobs();},300);};
     const filterOptions=jobsView?[['all','All jobs'],['assigned','Assigned'],['completed','Completed']]:
@@ -394,7 +394,7 @@ window.MushaMarket = (() => {
           try{
             const {error}=await db.rpc('market_claim_at_price',{lead:job.id,business:pro.id,expected_credits:preview.claim_cost});
             if(error)throw error;
-            activeFilter='claimed';
+            activeFilter='claimed';resetPage();
             await refreshJobs();
             selectLead(job.id,true);
           }catch(error){
@@ -519,7 +519,7 @@ window.MushaMarket = (() => {
     window.addEventListener('pageshow',refreshVisible);
     window.addEventListener('online',refreshVisible);
     window.addEventListener('offline',refreshVisible);
-    const poll=setInterval(refreshVisible,20000);
+    const poll=setInterval(()=>{if(!connected||!cursor)refreshVisible();},60000+Math.floor(Math.random()*15000));
     const channel=db.channel('musha-pro-lead-notices-'+view).on('postgres_changes',{
       event:'INSERT',schema:'public',table:'notifications',filter:'recipient_id=eq.'+pro.owner_id
     },refreshJobs).subscribe(state=>{
