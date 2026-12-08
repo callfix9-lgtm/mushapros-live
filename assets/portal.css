@@ -355,3 +355,22 @@ body[data-role=customer], body[data-role=pro] { margin: 0; }
   .lead-summary { grid-template-columns:minmax(0,1fr); }
   .lead-notice-body { flex-basis:100%; }
 }
+
+
+/* Customer request history: compact, readable cards on all screens. */
+.portal-request-list {display:grid;gap:16px}
+.portal-request-list .portal-request {border:1px solid #dce5e4;border-radius:16px;padding:clamp(14px,2.5vw,24px);margin:0;min-width:0}
+.portal-request-list .portal-request-body {display:flex;flex-direction:column;gap:12px;min-width:0}
+.portal-request-list .portal-request-body > * {margin:0}
+.portal-request-list .portal-request-heading {display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.portal-request-list .market-feature {padding:14px;border-radius:12px;min-width:0}
+.portal-request-list .market-feature h4 {margin:0 0 8px}
+.portal-request-list .market-feature p {margin:6px 0}
+.portal-request-list .market-feature article {display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 0}
+.portal-request-list .market-feature button {margin:4px 8px 4px 0}
+.portal-request-progress {display:flex;align-items:center;flex-wrap:wrap;gap:10px;font-weight:600}
+.portal-request-progress .market-slots {display:inline-flex;gap:5px}
+.portal-request-progress .market-slots i {width:14px;height:14px;border:1px dashed #849c99;border-radius:50%}
+.portal-request-progress .market-slots i.filled {background:#167568;border-color:#167568}
+.portal-request-list [hidden] {display:none!important}
+@media(max-width:600px){.portal-request-list .portal-request{padding:12px}.portal-request-list .market-feature{padding:10px}.portal-request-list .market-feature button{min-height:44px}.portal-request-list .portal-status{white-space:normal}}
