@@ -179,6 +179,26 @@
     const selected = document.getElementById(location.hash.slice(1));
     if (selected) selected.scrollIntoView({block:'nearest'});
     await MushaMarket.customer(requests,db,jobs,user.id);
+    const job=jobs[0],body=list.querySelector('.portal-request-body');
+    if(!body)return;
+    const closure=Array.from(body.children).find(n=>n.querySelector('h4')?.textContent==='Have you found a professional?');
+    if(closure)body.append(closure);
+    if(job.work_mode==='local'){
+      const locationPanel=el('section','market-feature');locationPanel.append(el('h4',null,'Job location'));
+      const area=window.places?.find(p=>p.slug===job.town_slug);
+      const data=await db.from('job_contacts').select('address,exact_lat,exact_lon,private_description').eq('job_id',job.id).eq('customer_id',user.id).maybeSingle();
+      const own=data.error?null:data.data;
+      if(own?.private_description){const work=el('section','market-feature');work.append(el('h4',null,'Your job description'),el('p',null,own.private_description));body.prepend(work);}
+      if(own?.address)locationPanel.append(el('p',null,own.address));
+      if(area)locationPanel.append(el('p',null,[area.name,area.province].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(' · ')));
+      const pin=Number.isFinite(own?.exact_lat)&&Number.isFinite(own?.exact_lon);
+      const lat=pin?own.exact_lat:area?.latitude,lon=pin?own.exact_lon:area?.longitude;
+      const host=el('div');locationPanel.append(host);
+      const interested=Array.from(body.children).find(n=>n.querySelector('h4')?.textContent==='Interested professionals');
+      body.insertBefore(locationPanel,interested||closure||null);
+      if(window.MushaLocalMap&&Number.isFinite(lat)&&Number.isFinite(lon))MushaLocalMap.mount(host,{lat,lon,span:pin?.012:.085,marker:pin,radiusKm:pin?0:7});
+      else host.textContent='No mapped location pin is available for this request.';
+    }
   }
 
   if (!db) failure(status,'Authentication is temporarily unavailable.');
