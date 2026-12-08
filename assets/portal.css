@@ -399,3 +399,6 @@ a.direct-card:hover,a.direct-card:focus-visible{border-color:#167568}
 .direct-avatar[data-slot="12"],.direct-avatar[data-slot="18"],.direct-avatar[data-slot="19"]{background:linear-gradient(145deg,#edf1f5,#dce5ed);color:#3c586d}
 .direct-profile .direct-avatar svg{width:35px;height:35px}
 .direct-card[hidden],.direct-profile[hidden]{display:none!important}
+
+.direct-description{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.45}
+.direct-profile[hidden]{display:none!important}
