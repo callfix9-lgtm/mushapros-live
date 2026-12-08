@@ -23,7 +23,7 @@ db.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT')signIn('pro');});
 root.replaceChildren(MushaPortal.frame({role:'pro',main,user,name:current?.business_name,avatar:logoUrl,signOut,db}));
 MushaWorkspace.trackActivity(db);
 if(view==='requests'){
-const requests=section;const special=E('a','portal-outline','Special requests');special.href='/dashboard/pro/tools/requests/?tab=special';const leads=E('a','portal-outline','Matching leads');leads.href='/dashboard/pro/tools/requests/';requests.append(leads,special);if(new URLSearchParams(location.search).get('tab')==='special'){await MushaDirect.inbox(requests,db,'pro');return;}requests.append(E('p','tools-muted','Leads match your saved services and coverage. Open a lead to check its claim price.'));const requestList=E('div');requests.append(requestList);if(pe){requestList.append(E('p','tools-empty','Business profile could not be loaded. Please refresh to retry.'))}else if(!current){requestList.append(E('div','tools-empty','Complete and submit your business profile before browsing requests.'))}else{Promise.resolve().then(()=>window.MushaMarket.professional(requestList,db,{...current,owner_id:user.id})).then(()=>{if(location.hash==='#matching-preferences')document.getElementById('matching-preferences')?.scrollIntoView()}).catch(()=>requestList.append(E('p','tools-empty','Matching requests could not be loaded. Refresh to retry.')))}
+const requests=section;const special=E('a','portal-outline','Special requests');special.href='/dashboard/pro/tools/requests/?tab=special';const leads=E('a','portal-outline','Matching leads');leads.href='/dashboard/pro/tools/requests/';requests.append(leads,special);if(new URLSearchParams(location.search).get('tab')==='special'){await MushaDirect.inbox(requests,db,'pro');return;}requests.append(E('p','tools-muted','Leads match your saved services and coverage. Open a lead to check its claim price.'));const requestList=E('div');requests.append(requestList);if(pe){requestList.append(E('p','tools-empty','Business profile could not be loaded. Please refresh to retry.'))}else if(!current){requestList.append(E('div','tools-empty','Complete and submit your business profile before browsing requests.'))}else{Promise.resolve().then(()=>new URLSearchParams(location.search).has('job')||location.hash.startsWith('#job-')?window.MushaMarket.businessFeed(requestList,db,{...current,owner_id:user.id},'leads'):window.MushaMarket.professional(requestList,db,{...current,owner_id:user.id})).then(()=>{if(location.hash==='#matching-preferences')document.getElementById('matching-preferences')?.scrollIntoView()}).catch(()=>requestList.append(E('p','tools-empty','Matching requests could not be loaded. Refresh to retry.')))}
 
 return;
 }
@@ -32,7 +32,7 @@ if(view==='jobs'){
   if(!current){section.append(panel('Set up your business','Assigned jobs will appear here after setup and approval.'));return;}
   const estimatorLink=E('a','business-action secondary','Job estimator');
   estimatorLink.href=pageUrl('estimator');
-  section.append(estimatorLink);
+  if(!new URLSearchParams(location.search).has('job'))section.append(estimatorLink);
   await MushaMarket.businessFeed(section,db,{...current,owner_id:user.id},'jobs');
   return;
 }
