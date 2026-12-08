@@ -28,7 +28,7 @@ def split_segment(a,b):
         if u==v: continue
         for k in range(math.floor(min(u,v)*10)+1,math.ceil(max(u,v)*10)):
             t=(k/10-u)/(v-u)
-            if 0<t<1: times.add(t)
+            if 0<t<1: times.add(round(t,12))
     times=sorted(times)
     for t,s in zip(times,times[1:]):
         mid=(t+s)/2
