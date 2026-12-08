@@ -4,6 +4,10 @@ frontend:
     build:
       commands:
         - node scripts/normalize-navigation.cjs
+        - bash scripts/ensure-zimbabwe-map.sh
+  cache:
+    paths:
+      - assets/maps/zimbabwe/**/*
   artifacts:
     baseDirectory: .
     files:
