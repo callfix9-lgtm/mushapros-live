@@ -162,11 +162,13 @@ window.MushaMarket = (() => {
     if(job.work_mode==='local'&&area){
       const side=element('div');side.className='lead-summary-area';
       if(Number.isFinite(area.latitude)&&Number.isFinite(area.longitude)){
-        const span=.14,lat=area.latitude,lon=area.longitude;
-        const query=new URLSearchParams({bbox:[lon-span,lat-span,lon+span,lat+span].join(','),layer:'mapnik'});
+        const lat=area.latitude,lon=area.longitude,dy=7/111.32,dx=dy/Math.max(.1,Math.cos(lat*Math.PI/180));
+        const query=new URLSearchParams({bbox:[lon-dx,lat-dy,lon+dx,lat+dy].join(','),layer:'mapnik'});
         const map=element('iframe');map.title='Approximate service area: '+locationLabel;
-        map.loading='lazy';map.referrerPolicy='no-referrer';map.src='https://www.openstreetmap.org/export/embed.html?'+query;
-        side.append(map);
+        map.loading='lazy';map.referrerPolicy='no-referrer';const detail=element('details');detail.className='lead-area-map';
+        detail.append(element('summary','Approximate area · 7 km radius'));
+        detail.addEventListener('toggle',()=>{if(detail.open&&!map.getAttribute('src'))map.src='https://www.openstreetmap.org/export/embed.html?'+query;});
+        detail.append(map);side.append(detail);
       }
       const query=[area.name,area.province,'Zimbabwe'].filter(Boolean).join(', ');
       side.append(externalLink('View approximate area',
@@ -218,7 +220,7 @@ window.MushaMarket = (() => {
     const leadIndex=element('nav');
     leadIndex.className='lead-index';leadIndex.setAttribute('aria-label','Matching leads');
     const split=element('div');
-    if(view==='leads'){split.className='lead-workspace';split.append(leadIndex,results);list.append(split);}
+    if(!overview){split.className='lead-workspace';split.append(leadIndex,results);list.append(split);}
     else list.append(results);
     if(overview){
       const all=element('a','See all leads');all.href='/dashboard/pro/tools/requests/';all.className='feed-lead-link';list.append(all);
@@ -226,33 +228,40 @@ window.MushaMarket = (() => {
     const entries = new Map();
     const filters = element('div');filters.className='portal-toolbar';
     let activeFilter=jobsView?'all':'available';
-    let rendered=[];
+    let rendered=[], searchText='', shownLimit=30;
+    const search=element('input');search.type='search';search.placeholder='Search service, town or suburb';search.setAttribute('aria-label','Search loaded requests');search.className='lead-search';
+    const more=element('button','Show more');more.type='button';more.className='portal-outline';more.hidden=true;more.onclick=()=>{shownLimit+=30;renderFilter();};
+    search.oninput=()=>{searchText=search.value.trim().toLowerCase();shownLimit=30;renderFilter();};
     const filterOptions=jobsView?[['all','All jobs'],['assigned','Assigned'],['completed','Completed']]:
       [['available','Available'],['claimed','Claimed'],['quoted','Quotations'],['all','All leads']];
     const labels=Object.fromEntries(filterOptions);
     const emptyFilter=element('p');emptyFilter.className='portal-empty';emptyFilter.hidden=true;
     if(!overview){
       list.insertBefore(filters,split.parentNode===list?split:results);
-      list.append(emptyFilter);
+      list.insertBefore(search,filters);list.append(emptyFilter,more);
       for(const [key,label] of filterOptions){
         const button=element('button',label);button.type='button';button.className='portal-outline';button.dataset.filter=key;
-        button.onclick=()=>{activeFilter=key;renderFilter();};filters.append(button);
+        button.onclick=()=>{activeFilter=key;shownLimit=30;renderFilter();};filters.append(button);
       }
     }
     function renderFilter(){
       if(overview)return;
+      const counts=Object.fromEntries(filterOptions.map(([key])=>[key,0]));
       const shown=rendered.filter(job=>{
         const entry=entries.get(job.id);
-        const visible=activeFilter==='all'||(jobsView?job.status===activeFilter:
-          activeFilter==='available'?job.status==='open'&&!entry.claimed&&!entry.quoted&&(job.claimed_count??0)<5:
-          activeFilter==='claimed'?entry.claimed:entry.quoted);
-        entry.card.hidden=!visible;
-        return visible;
+        const matches=key=>key==='all'||(jobsView?job.status===key:key==='available'?job.status==='open'&&!entry.claimed&&!entry.quoted&&(job.claimed_count??0)<5:key==='claimed'?entry.claimed:entry.quoted);
+        for(const [key] of filterOptions)if(matches(key))counts[key]++;
+        const place=window.places?.find(town=>town.slug===job.town_slug);
+        const hay=[MushaPortal.serviceTitle(job),job.title,job.town_slug,place?.name,place?.province].join(' ').toLowerCase();
+        return matches(activeFilter)&&searchText.split(' ').every(word=>hay.includes(word));
       });
-      for(const button of filters.children)button.setAttribute('aria-pressed',String(button.dataset.filter===activeFilter));
+      const visibleJobs=shown.slice(0,shownLimit), ids=new Set(visibleJobs.map(j=>j.id));
+      for(const [id,e] of entries)e.card.hidden=!ids.has(id);
+      for(const button of filters.children){button.setAttribute('aria-pressed',String(button.dataset.filter===activeFilter));button.textContent=labels[button.dataset.filter]+' ('+counts[button.dataset.filter]+')';}
       emptyFilter.hidden=shown.length>0;
       emptyFilter.textContent='No results in '+labels[activeFilter].toLowerCase()+'.';
-      if(!jobsView)updateLeadIndex(shown);
+      more.hidden=shown.length<=shownLimit;more.textContent='Show more ('+Math.min(shownLimit,shown.length)+' of '+shown.length+')';
+      updateLeadIndex(visibleJobs);
     }
     let updating=false, refreshPending=false, connected=false, focusedJob=false, selectedLead;
     let indexState='';
@@ -272,15 +281,22 @@ window.MushaMarket = (() => {
       if(focus){entry.card.tabIndex=-1;entry.card.focus({preventScroll:true});entry.card.scrollIntoView({block:'nearest'});}
     }
     function updateLeadIndex(jobs){
-      const state=JSON.stringify(jobs.map(job=>[job.id,job.title,job.requested_service,job.town_slug,job.claimed_count]));
+      const state=JSON.stringify(jobs.map(job=>[job.id,job.title,job.requested_service,job.town_slug,job.claimed_count,job.urgency,job.budget_usd,job.status]));
       if(state!==indexState){
         const focused=document.activeElement?.dataset.lead;
         leadIndex.replaceChildren();
         for(const job of jobs){
           const item=element('button');item.type='button';item.dataset.lead=job.id;
           const place=window.places?.find(town=>town.slug===job.town_slug);
-          item.append(element('strong',MushaPortal.serviceTitle(job)),
-            element('span',[(job.work_mode==='remote'?'Remote':place?.name),(job.claimed_count??0)+'/5 claimed'].filter(Boolean).join(' · ')));
+          const top=element('div');top.className='compact-lead-top';top.append(element('strong',MushaPortal.serviceTitle(job)),element('b',job.budget_usd==null?'Budget unknown':'US$'+job.budget_usd));
+          const area=job.work_mode==='remote'?'Remote':([place?.name,place?.province].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(' · ')||'On-site');
+          const meta=element('span',area+' · '+leadAge(job.created_at));meta.className='compact-lead-location';
+          const badges=element('div');badges.className='compact-lead-badges';
+          const sticker=(label,kind)=>{const s=element('span',label);s.dataset.kind=kind;badges.append(s);};
+          if(jobsView)sticker(job.status==='completed'?'Completed':'Assigned',job.status==='completed'?'done':'assigned');
+          else {const entry=entries.get(job.id);if(entry.claimed)sticker('Claimed','done');else if(job.urgency==='Today')sticker('Urgent','urgent');else if(job.urgency)sticker(job.urgency,'scheduled');if(job.budget_usd>=1000)sticker('High value','value');}
+          const slots=element('span');slots.className='market-slots';slots.setAttribute('aria-label',(job.claimed_count??0)+' of 5 claimed');for(let i=0;i<5;i++){const dot=element('i');if(i<(job.claimed_count??0))dot.className='filled';slots.append(dot);}if(!jobsView)badges.append(slots,element('small',(job.claimed_count??0)+'/5'));
+          item.append(top,meta,badges);
           item.onclick=()=>selectLead(job.id,true);
           leadIndex.append(item);
           if(focused===job.id)item.focus({preventScroll:true});
@@ -289,11 +305,11 @@ window.MushaMarket = (() => {
       }
       const hash=location.hash.slice(1);
       const requested=!focusedJob&&hash.startsWith('job-')?hash.slice(4):null;
-      if(requested&&entries.has(requested)){
+      if(requested&&jobs.some(j=>j.id===requested)){
         focusedJob=true;
         selectLead(requested,true);
         entries.get(requested).card.scrollIntoView({block:'nearest'});
-      }else if(jobs.length){selectLead(entries.has(selectedLead)?selectedLead:jobs[0].id);}
+      }else if(jobs.length){selectLead(jobs.some(j=>j.id===selectedLead)?selectedLead:jobs[0].id);}
     }
 
     function createCard(job,prior,claimed,preview) {
@@ -308,7 +324,7 @@ window.MushaMarket = (() => {
       }
       card.append(head);
       const badges=element('div');badges.className='lead-badges';
-      if(job.urgency==='Today')badges.append(element('span','Needed today'));
+      if(job.status==='open'&&job.urgency==='Today')badges.append(element('span','Needed today'));
       if(preview.repeat_customer)badges.append(element('span','Returning customer'));
       if(badges.childElementCount)card.append(badges);
       if(preview.first_name)card.append(element('p',preview.first_name+' is looking for help with this job.'));
@@ -371,7 +387,7 @@ window.MushaMarket = (() => {
         });card.append(form);
       }
       if(job.status==='open'&&!claimed&&!prior&&preview.claim_cost!=null){
-        const claimLabel=preview.claim_cost>0?'Review claim · '+preview.claim_cost+' credits':'Claim lead free';
+        const claimLabel=preview.claim_cost>0?'Review claim · '+preview.claim_cost+' credits':'Claim lead — free';
         const claim=element('button',claimLabel);claim.dataset.claimLabel=claimLabel;claim.type='button';claim.className='lead-claim';
         const notice=element('p');notice.setAttribute('role','status');
         const accept=async()=>{
@@ -480,7 +496,7 @@ window.MushaMarket = (() => {
           if (results.children[index]!==entry.card) results.insertBefore(entry.card,results.children[index]||null);
         });
         const countText=jobsView?jobs.length+(jobs.length===1?' job':' jobs')
-          :jobs.length+(overview?' latest':'')+(jobs.length===1?' matching request':' matching requests');
+          :jobs.length+(overview?' latest':' loaded')+(jobs.length===1?' matching request':' matching requests');
         const empty=jobsView?'No assigned or completed jobs yet.':'No matching leads yet. Review your services and coverage to receive relevant requests.';
         const message=(jobs.length?countText:empty)+' · '+(connected?'Live updates':'Auto-refresh on');
         rendered=jobs;
@@ -531,7 +547,7 @@ window.MushaMarket = (() => {
     let query=db.from('jobs').select(jobFields)
       .neq('customer_id',pro.owner_id);
     query=view==='jobs'?query.in('status',['assigned','completed']).eq('assigned_professional_id',pro.id):query.in('status',['open']);
-    return query.order('created_at',{ascending:false}).limit(view==='overview'?3:50);
+    return query.order('created_at',{ascending:false}).limit(view==='overview'?3:200);
   }
   async function rpc(db,action,job=null,business=null,payload={}){const r=await db.rpc('market_workspace',{action,job,business,payload});if(r.error)throw r.error;return r.data;}
   function task(root,label,fn){const b=element('button',label),status=element('p');b.type='button';status.setAttribute('role','status');b.onclick=async()=>{b.disabled=true;try{await fn();status.textContent='Saved.';}catch(e){status.textContent=e.message||'Please retry.'; }finally{b.disabled=false;}};root.append(b,status);return b;}
