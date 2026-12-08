@@ -67,53 +67,61 @@
       notifications(notices,db,user,result.data);
       return;
     }
-    const requests = panel(isOverview?'Recent requests':'Request history');
-    main.append(requests);
-    const loading = MushaWorkspace.loadingRow(requests);
-    const result = await MushaWorkspace.withTimeout(db.from('jobs').select('id,title,requested_service,status,created_at,service_slug,town_slug,claimed_count,customer_closed_at')
-      .eq('customer_id',user.id).order('created_at',{ascending:false}).limit(isOverview?5:50));
+    const target=new URLSearchParams(location.search).get('request')||(/^#job-/.test(location.hash)?location.hash.slice(5):null);
+    const detailId=!isOverview&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(target||'')?target:null;
+    const detailUrl=id=>base+'requests/?'+new URLSearchParams({request:id});
+    const requests=panel(detailId?'Request details':isOverview?'Recent requests':'Request history');main.append(requests);
+    const list=el('div','portal-request-list');
+    const fields='id,title,requested_service,status,created_at,service_slug,town_slug,claimed_count,customer_closed_at,urgency,budget_usd,work_mode';
+    function summary(job){
+      const row=anchor('',detailUrl(job.id),'queue-row customer-queue-row');
+      const top=el('div','compact-lead-top');top.append(el('strong',null,serviceTitle(job)),el('b',null,job.budget_usd==null?'':'US$'+job.budget_usd));
+      const place=window.places?.find(p=>p.slug===job.town_slug);
+      const where=job.work_mode==='remote'?'Remote':([place?.name,place?.province].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(' · ')||job.town_slug?.replaceAll('-',' ')||'On-site');
+      const meta=el('span','compact-lead-location',where+' · '+date(job.created_at));
+      const badges=el('div','compact-lead-badges');
+      function sticker(label,kind){const s=el('span',null,label);s.dataset.kind=kind;badges.append(s);}
+      sticker(job.customer_closed_at?'Closed — professional found':job.status==='assigned'?'In progress':pretty(job.status),job.status==='completed'?'done':job.status==='cancelled'?'closed':'assigned');
+      if(job.status==='open'&&(job.urgency==='Today'||/urgent|emergency/i.test(job.urgency||'')))sticker('Urgent','urgent');
+      if(job.status==='open'&&Number.isInteger(job.claimed_count)){
+        const meter=el('span','market-slots');meter.setAttribute('aria-hidden','true');
+        for(let i=0;i<5;i++)meter.append(el('i',i<job.claimed_count?'filled':null));
+        badges.append(meter,el('small',null,job.claimed_count+'/5 claimed'));
+      }
+      row.append(top,meta,badges,el('span','queue-view-more','View more ›'));return row;
+    }
+    if(!detailId){
+      let active='all',page=0,revision=0;
+      const filters=el('div','portal-toolbar'),paging=el('div','portal-toolbar queue-pagination'),note=el('p','feed-status');
+      const previous=el('button','portal-outline','Previous page'),next=el('button','portal-outline','Next page');previous.type=next.type='button';
+      const options=[['all','All'],['active','In progress'],['completed','Closed / completed']];
+      async function refresh(){
+        const run=++revision;previous.disabled=next.disabled=true;note.textContent='Loading requests…';
+        let q=db.from('jobs').select(fields).eq('customer_id',user.id).order('created_at',{ascending:false}).order('id',{ascending:false});
+        if(active==='active')q=q.not('status','in','(completed,cancelled)');
+        if(active==='completed')q=q.in('status',['completed','cancelled']);
+        const size=isOverview?5:30;
+        const result=await MushaWorkspace.withTimeout(q.range(page*size,page*size+size));
+        if(run!==revision)return;
+        if(result.error){note.textContent='Requests could not be loaded. Reload to retry.';return;}
+        const rows=result.data||[];list.replaceChildren(...rows.slice(0,size).map(summary));
+        note.textContent=rows.length?(isOverview?'Recent activity':'Page '+(page+1)):'No requests in this view.';
+        previous.hidden=page===0;next.hidden=rows.length<=size;previous.disabled=next.disabled=false;
+        for(const button of filters.children)button.setAttribute('aria-pressed',String(button.dataset.filter===active));
+      }
+      for(const [key,label] of options){const button=el('button','portal-outline',label);button.type='button';button.dataset.filter=key;button.onclick=()=>{active=key;page=0;refresh().catch(()=>{note.textContent='Could not load requests.';});};filters.append(button);}
+      previous.onclick=()=>{if(page>0){page--;refresh().catch(()=>{note.textContent='Could not load requests.';});}};
+      next.onclick=()=>{page++;refresh().catch(()=>{note.textContent='Could not load requests.';});};
+      if(!isOverview)requests.append(filters);
+      requests.append(note,list);if(isOverview)requests.append(anchor('View all requests',base+'requests/','portal-link'));else {paging.append(previous,next);requests.append(paging);}
+      await refresh();return;
+    }
+    requests.append(anchor('← Back to requests',base+'requests/','portal-link'),list);
+    const loading=MushaWorkspace.loadingRow(requests);
+    const result=await MushaWorkspace.withTimeout(db.from('jobs').select(fields).eq('customer_id',user.id).eq('id',detailId).maybeSingle());
     loading.remove();
-    if (result.error) return failure(requests,'Requests could not be loaded.');
-    const jobs = result.data;
-    if (!jobs.length) {
-      requests.append(el('p','portal-empty','No requests yet. Start a request to connect with matching professionals.'));
-      return;
-    }
-    if (isOverview) {
-      const list = el('ul','portal-notifications');
-      for (const job of jobs) {
-        const row = el('li','portal-notification');
-        const details = el('div');
-        details.append(anchor(serviceTitle(job),base+'requests/#job-'+job.id,'portal-link'),
-          el('p',null,date(job.created_at)));
-        row.append(details,el('span','portal-status',job.customer_closed_at ? 'Closed — professional found' : pretty(job.status)));
-        list.append(row);
-      }
-      requests.append(list,anchor('View all requests',base+'requests/','portal-link'));
-      return;
-    }
-    const filters = el('div','portal-toolbar');
-    const list = el('div','portal-request-list');
-    let active = 'all';
-    for (const [key,label] of [['all','All'],['active','In progress'],['completed','Closed / completed']]) {
-      const button = el('button','portal-outline',label);
-      button.type = 'button';
-      button.dataset.filter = key;
-      button.onclick = () => { active = key; applyFilter(); };
-      filters.append(button);
-    }
-    const noMatches = el('p','portal-empty','No requests in this view.');
-    function applyFilter() {
-      let visible = 0;
-      for (const row of list.children) {
-        row.hidden = active==='completed' ? !['completed','cancelled'].includes(row.dataset.status) :
-          active==='active' && ['completed','cancelled'].includes(row.dataset.status);
-        if (!row.hidden) visible++;
-      }
-      for (const button of filters.children) button.setAttribute('aria-pressed',String(button.dataset.filter===active));
-      noMatches.hidden = visible>0;
-    }
-    requests.append(filters,list,noMatches);
+    if(result.error||!result.data)return failure(requests,'Request unavailable.');
+    const jobs=[result.data];
     for (const job of jobs) {
       const row = el('article','portal-request');
       row.dataset.job = job.id;
@@ -129,6 +137,7 @@
       }),'portal-link'));
       const progress = el('p','portal-status');
       const count = job.claimed_count;
+      if(job.status==='open'&&(job.urgency==='Today'||/urgent|emergency/i.test(job.urgency||'')))title.append(el('span','queue-urgent-sticker','Urgent'));
       progress.textContent = Number.isInteger(count) ? count+' of 5 professionals claimed' : 'Claim count unavailable';
       const next = el('p',null,job.status==='open' ? (count>0 ? 'Review interested professionals and contact them when available.' : 'We are finding matching professionals for your request.') : 'Review your request details below.');
       tools.prepend(progress,next);
@@ -167,7 +176,6 @@
       row.append(title,tools);
       list.append(row);
     }
-    applyFilter();
     const selected = document.getElementById(location.hash.slice(1));
     if (selected) selected.scrollIntoView({block:'nearest'});
     await MushaMarket.customer(requests,db,jobs,user.id);
