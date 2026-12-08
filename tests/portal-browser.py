@@ -373,7 +373,15 @@ def run(origin):
             ("notifications/", "Notifications"), ("tools/requests/", "Leads"), ("tools/jobs/", "Jobs"),
             ("tools/credits/", "Credit wallet"), ("tools/estimator/", "Job estimator"), ("tools/settings/", "Business settings")]:
             check_layout(page, origin, "/dashboard/pro/" + sub, heading)
-        page.goto(origin + "/dashboard/pro/tools/requests/")
+        page.goto(origin + "/dashboard/pro/")
+        see_all = page.get_by_role("link", name="See all leads")
+        expect(see_all).to_be_visible()
+        style = see_all.evaluate('link => { const s = getComputedStyle(link); return [s.backgroundColor, s.borderTopStyle, s.borderTopLeftRadius, s.minHeight]; }')
+        assert style[0] != 'rgba(0, 0, 0, 0)' and style[1:] == ['solid', '999px', '44px'], style
+        see_all.focus()
+        assert see_all.evaluate("link => getComputedStyle(link).outlineStyle") == "solid"
+        see_all.press("Enter")
+        expect(page).to_have_url(re.compile(r"/dashboard/pro/tools/requests/$"))
         summary = page.locator(".lead-compact-card")
         expect(summary.get_by_role("link",name="See more about Cleaning")).to_be_visible()
         expect(summary.locator("iframe")).to_have_count(0)

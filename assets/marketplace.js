@@ -110,11 +110,11 @@ window.MushaMarket = (() => {
       const item=element('dd');
       const number=String(value).replace(/[^0-9+]/g,'');
       if(label==='Phone'&&/^\+?[0-9]{7,15}$/.test(number)){
-        const link=element('a',value);link.href='tel:'+number;item.append(link);
+        item.append(MushaPortal.anchor(value,'tel:'+number,'portal-link'));
       }else if(label==='WhatsApp'&&/^\+[1-9][0-9]{6,14}$/.test(number)){
         item.append(externalLink(value,'https://wa.me/'+number.slice(1)));
       }else if(label==='Email'){
-        const link=element('a',value);link.href='mailto:'+encodeURIComponent(value).replace('%40','@');item.append(link);
+        item.append(MushaPortal.anchor(value,'mailto:'+encodeURIComponent(value).replace('%40','@'),'portal-link'));
       }else item.textContent=value;
       contact.append(element('dt',label),item);
     }
@@ -232,7 +232,7 @@ window.MushaMarket = (() => {
     list.append(results);
     if(detail)results.classList.add('lead-detail-results');
     if(overview){
-      const all=element('a','See all leads');all.href='/dashboard/pro/tools/requests/';all.className='feed-lead-link';list.append(all);
+      list.append(MushaPortal.anchor('See all leads',leadsPath,'portal-link lead-browse-all'));
     }
     const entries = new Map();
     const filters = element('div');filters.className='portal-toolbar';
