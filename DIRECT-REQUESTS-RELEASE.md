@@ -18,3 +18,6 @@ Run tests/direct-requests-rollback.sql in a staging database with the existing b
 - Special requests share customer phone and WhatsApp only if the customer explicitly selects the consent checkbox.
 - Check mobile and desktop layouts, keyboard focus, back navigation, and profile detail views.
 No OTP, email, push or notification plugin changes.
+
+## Release verification — 8 December 2026
+The customer closure, company directory/special requests and market queue pagination migrations have been applied successfully to the Supabase project used by the existing website. The 20 managed referral desks are present. The direct request rollback test and queue rollback test passed; the queue now uses server-side search/filter and 30-row keyset pages rather than the earlier 200-row client filter. Do not reapply these migrations to that project. Local map data files still need installation on Webway. Browser testing and production load testing remain outstanding. A separate existing PR for compact lead previews may overlap; do not merge it blindly after this release.
