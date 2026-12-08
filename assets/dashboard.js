@@ -63,7 +63,7 @@
       notifications(notices,db,user,result.data);
       return;
     }
-    const requests = panel(isOverview?'Recent requests':'My service requests');
+    const requests = panel(isOverview?'Recent requests':'Request history');
     main.append(requests);
     const loading = MushaWorkspace.loadingRow(requests);
     const result = await MushaWorkspace.withTimeout(db.from('jobs').select('id,title,requested_service,status,created_at,service_slug,town_slug,claimed_count,customer_closed_at')
@@ -91,7 +91,7 @@
     const filters = el('div','portal-toolbar');
     const list = el('div','portal-request-list');
     let active = 'all';
-    for (const [key,label] of [['all','All'],['active','In progress'],['completed','Completed']]) {
+    for (const [key,label] of [['all','All'],['active','In progress'],['completed','Closed / completed']]) {
       const button = el('button','portal-outline',label);
       button.type = 'button';
       button.dataset.filter = key;
@@ -102,7 +102,7 @@
     function applyFilter() {
       let visible = 0;
       for (const row of list.children) {
-        row.hidden = active==='completed' ? row.dataset.status!=='completed' :
+        row.hidden = active==='completed' ? !['completed','cancelled'].includes(row.dataset.status) :
           active==='active' && ['completed','cancelled'].includes(row.dataset.status);
         if (!row.hidden) visible++;
       }
@@ -128,6 +128,13 @@
       progress.textContent = Number.isInteger(count) ? count+' of 5 professionals claimed' : 'Claim count unavailable';
       const next = el('p',null,job.status==='open' ? (count>0 ? 'Review interested professionals and contact them when available.' : 'We are finding matching professionals for your request.') : 'Review your request details below.');
       tools.prepend(progress,next);
+      progress.className='portal-request-progress';
+      if(Number.isInteger(count)) {
+        const meter=el('span','market-slots');
+        meter.setAttribute('aria-hidden','true');
+        for(let i=0;i<5;i++) meter.append(el('i',i<count?'filled':null));
+        progress.append(meter);
+      }
       if (job.status==='open') {
         const closure = el('section','market-feature');
         closure.append(el('h4',null,'Have you found a professional?'));
