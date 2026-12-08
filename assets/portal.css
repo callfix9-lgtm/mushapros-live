@@ -388,3 +388,14 @@ a.direct-card:hover,a.direct-card:focus-visible{border-color:#167568}
 .direct-inbox{margin-top:16px}
 .portal-panel input[type=search]{width:100%;max-width:540px;padding:12px;border:1px solid #b9ccc8;border-radius:10px;font:inherit}
 @media(max-width:600px){.direct-grid{grid-template-columns:1fr}.direct-card{padding:12px}.direct-card a,.direct-card button{min-height:44px}}
+
+/* Distinct, branded service icons and original company logo artwork. */
+.direct-avatar{border:1px solid rgba(16,94,84,.12);background:linear-gradient(145deg,#edf8f3,#d4eae1);color:#125e52;overflow:hidden;box-shadow:inset 0 1px 0 rgba(255,255,255,.75)}
+.direct-avatar svg{width:26px;height:26px}
+.direct-avatar img{display:block;width:100%;height:100%;object-fit:contain;background:#fff;padding:3px}
+.direct-avatar[data-slot="4"],.direct-avatar[data-slot="5"],.direct-avatar[data-slot="17"]{background:linear-gradient(145deg,#fff7df,#f8e5b7);color:#8c5b10}
+.direct-avatar[data-slot="13"],.direct-avatar[data-slot="14"],.direct-avatar[data-slot="16"],.direct-avatar[data-slot="20"]{background:linear-gradient(145deg,#eef3ff,#dce7fc);color:#315a9f}
+.direct-avatar[data-slot="3"],.direct-avatar[data-slot="9"],.direct-avatar[data-slot="15"]{background:linear-gradient(145deg,#f7efff,#eadcf8);color:#78529f}
+.direct-avatar[data-slot="12"],.direct-avatar[data-slot="18"],.direct-avatar[data-slot="19"]{background:linear-gradient(145deg,#edf1f5,#dce5ed);color:#3c586d}
+.direct-profile .direct-avatar svg{width:35px;height:35px}
+.direct-card[hidden],.direct-profile[hidden]{display:none!important}
