@@ -45,16 +45,32 @@ cross join (values (1,'Plumbing & drainage','Plumbing and drainage assistance'),
 (20,'Tutoring','Educational tutoring referrals')) v(slot,name,description)
 where lower(u.email)='callfix9@gmail.com' and u.email_confirmed_at is not null
 on conflict(owner_id,slot) do nothing;
+-- Only the exact submitted logo of an approved business is shared with verified users.
+-- The bucket remains private; no other application files are exposed.
+create or replace function private.directory_logo_allowed(object_name text) returns boolean
+language sql stable security definer set search_path='' as $
+ select private.verified_request_user() and exists (
+  select 1 from public.professionals p
+  where p.status='approved' and object_name=p.owner_id::text||'/'||p.id::text||'/logo'
+ )
+$;
+revoke all on function private.directory_logo_allowed(text) from public,anon,authenticated;
+grant execute on function private.directory_logo_allowed(text) to authenticated;
+drop policy if exists directory_approved_business_logo_read on storage.objects;
+create policy directory_approved_business_logo_read on storage.objects for select to authenticated
+ using (bucket_id='business-logos' and private.directory_logo_allowed(name));
+
 create or replace function private.company_directory_v1() returns jsonb
 language sql stable security definer set search_path='' as $$
  select coalesce(jsonb_agg(to_jsonb(x) order by x.name),'[]'::jsonb) from (
  select p.id,'business'::text kind,p.business_name name,coalesce(a.services,array[]::text[]) services,
- 'Approved business profile'::text description
+ 'Approved business profile'::text description, o.name logo_path, null::integer icon_slot
  from public.professionals p left join public.business_applications a on a.professional_id=p.id
+ join storage.objects o on o.bucket_id='business-logos' and o.name=p.owner_id::text||'/'||p.id::text||'/logo'
  where p.status='approved' and p.owner_id<>auth.uid() and private.verified_request_user()
  union all
  select d.id,'managed', 'MushaPros • '||d.name,array[d.name],
- d.description||'. Managed referral desk; availability and provider credentials must be confirmed.'
+ d.description||'. Managed referral desk; availability and provider credentials must be confirmed.',null::text,d.slot
  from private.managed_service_desks d where d.owner_id<>auth.uid() and private.verified_request_user()
  ) x
 $$;
@@ -66,7 +82,8 @@ begin
  select * into j from public.jobs where id=request_id and customer_id=auth.uid() for update;
  if not found or j.status<>'open' then raise exception 'Choose an open request'; end if;
  if kind='business' then
- select owner_id,business_name into recipient,label from public.professionals where id=target and status='approved';
+ select p.owner_id,p.business_name into recipient,label from public.professionals p where p.id=target and p.status='approved'
+ and exists(select 1 from storage.objects o where o.bucket_id='business-logos' and o.name=p.owner_id::text||'/'||p.id::text||'/logo');
  elsif kind='managed' then
  select owner_id,'MushaPros • '||name into recipient,label from private.managed_service_desks where id=target;
  end if;
