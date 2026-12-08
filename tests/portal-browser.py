@@ -124,8 +124,8 @@ class Fixture:
                 self.submissions.append(payload)
                 return 200, payload["request_id"]
             if name == "market_lead_previews":
-                return 200, [{"id": JOB, "first_name": "Rudo", "email_mask": "r###@example.test",
-                             "phone_mask": "## ### ##78", "photo_count": 2, "repeat_customer": True,
+                return 200, [{"id": JOB, "first_name": "Rudo", "email_mask": "r***@***.test",
+                             "phone_mask": "+263 *** ****", "photo_count": 2, "repeat_customer": True,
                              "claim_cost": self.credit_cost}]
             if name == "market_claim_at_price":
                 self.claims.append(payload["expected_credits"])
@@ -165,6 +165,9 @@ class Fixture:
             if method == "PATCH":
                 self.read = payload["read_at"]
                 return 204, None
+            if self.account == "pro":
+                return 200, [{"id": OTHER, "title": "New matching request", "body": "Cleaning",
+                              "created_at": NOW, "read_at": self.read, "lead_id": JOB}]
             return 200, [{"id": OTHER, "title": "Fixture update", "body": "A quotation is available.",
                           "created_at": NOW, "read_at": self.read}]
         if name == "jobs":
@@ -371,7 +374,15 @@ def run(origin):
             ("tools/credits/", "Credit wallet"), ("tools/estimator/", "Job estimator"), ("tools/settings/", "Business settings")]:
             check_layout(page, origin, "/dashboard/pro/" + sub, heading)
         page.goto(origin + "/dashboard/pro/tools/requests/")
-        expect(page.get_by_text("Email: r###@example.test",exact=True)).to_be_visible()
+        page.goto(origin + "/dashboard/pro/notifications/")
+        notice = page.locator(".lead-notice-preview")
+        expect(notice.get_by_text("r***@***.test", exact=True)).to_be_visible()
+        expect(notice.get_by_text("+263 *** ****", exact=True)).to_be_visible()
+        expect(notice.locator('iframe')).to_have_attribute("src",re.compile(r"openstreetmap.org/export/embed.html\?bbox="))
+        assert "marker=" not in notice.locator('iframe').get_attribute("src")
+        expect(notice.get_by_text("Private street",exact=False)).to_have_count(0)
+        notice.get_by_role("link",name="View request").click()
+        expect(page.get_by_text("r***@***.test",exact=True)).to_be_visible()
         expect(page.get_by_text("Returning customer",exact=True)).to_be_visible()
         expect(page.get_by_text("2 job photos available after claim",exact=True)).to_be_visible()
         expect(page.get_by_text("Rudo Surname",exact=True)).to_have_count(0)

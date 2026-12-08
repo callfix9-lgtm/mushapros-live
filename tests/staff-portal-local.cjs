@@ -90,7 +90,7 @@ async function seed() {
 async function run() {
   await db.exec(schema);
   await seed();
-  for (const path of ['database/lead-claims.sql','database/professional-claimed-history.sql','database/staff-portal.sql','database/lead-intake-and-unlock.sql','database/market-inbox.sql'])
+  for (const path of ['database/lead-claims.sql','database/professional-claimed-history.sql','database/staff-portal.sql','database/lead-intake-and-unlock.sql','database/market-inbox.sql','database/lead-notification-previews.sql'])
     await db.exec(readFileSync(path,'utf8'));
   await db.exec(`
     create trigger check_quote before insert on public.quotes for each row execute function private.check_market_quote();
@@ -163,10 +163,13 @@ async function run() {
   const publish = (role,id,details=contact)=>as(role,'select public.market_publish_request($1,$2,$3)',[id,request,details]);
   await assert.rejects(publish('unverified',newJob),denied);
   await assert.rejects(publish('customer',newJob,{...contact,share_with_claimants:false}),/Confirm who/);
-  await publish('customer',newJob);
-  await publish('customer',newJob);
   await db.query("update public.professionals set status='approved' where id=$1",[proId]);
   await db.query("insert into public.lead_preferences values($1,'blocked-drains','harare-harare-harare')",[proId]);
+  await db.exec('create trigger notify_matching_professionals after insert on public.jobs for each row execute function private.notify_matching_professionals()');
+  await publish('customer',newJob);
+  await publish('customer',newJob);
+  const notices=await db.query('select recipient_id,title,body,lead_id from public.notifications where lead_id=$1',[newJob]);
+  assert.deepEqual(notices.rows,[{recipient_id:ids.pro,title:'New matching request',body:request.title,lead_id:newJob}]);
   const photoPath=ids.customer+'/'+newJob+'/fixture.jpg';
   await db.query("insert into public.job_attachments values($1,$2)",[newJob,photoPath]);
   await db.query("insert into storage.objects values('market-job-previews',$1),('market-job-photos',$1)",[photoPath]);
@@ -178,8 +181,8 @@ async function run() {
   const getBalance = async ()=>(await db.query('select balance from credit_wallets where professional_id=$1',[proId])).rows[0].balance;
   const previewBefore = await preview('pro');
   assert.equal(previewBefore.first_name,'Customer');
-  assert.equal(previewBefore.email_mask,'c###@example.test');
-  assert.equal(previewBefore.phone_mask,'## ### ##78');
+  assert.equal(previewBefore.email_mask,'c***@***.test');
+  assert.equal(previewBefore.phone_mask,'+263 *** ****');
   assert.equal(previewBefore.claim_cost,0);
   assert.equal(previewBefore.photo_count,1);
   assert.deepEqual(previewBefore.preview_paths,[photoPath]);

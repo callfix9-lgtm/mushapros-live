@@ -2,11 +2,11 @@
 const [profileResult,proResult,notificationResult]=await Promise.all([
   overview?db.from('profiles').select('full_name').eq('id',user.id).maybeSingle():{},
   db.from('professionals').select('id,business_name,status,created_at').eq('owner_id',user.id).order('created_at',{ascending:false}).limit(20),
-  view!=='profile'?db.from('notifications').select(MushaPortal.notificationFields).eq('recipient_id',user.id).order('created_at',{ascending:false}).limit(overview?1:30):{}
+  overview?db.from('notifications').select(MushaPortal.notificationFields).eq('recipient_id',user.id).order('created_at',{ascending:false}).limit(overview?1:30):{}
 ]);
 const {data:profile}=profileResult;
 const {data:pros,error:proError}=proResult;
-const {data:notifications,error:noticeError}=notificationResult;
+const {data:notifications}=notificationResult;
 const current=pros?.find(item=>item.status==='approved')||pros?.[0];
 const logoUrl=await MushaWorkspace.businessLogo(db,user,current).catch(()=>null);
 const wallet=overview&&current?await db.from('credit_wallets').select('balance').eq('professional_id',current.id).maybeSingle():null;
@@ -72,8 +72,37 @@ const portfolio=panel('Previous work portfolio','Upload photos you have permissi
 }
 if(view==='notifications'){
   const updates=panel('Recent updates','');
-  if(noticeError) MushaWorkspace.failure(updates,'Notifications could not be loaded.');
-  else MushaPortal.notifications(updates,db,user,notifications||[]);
+  const entries=E('div');
+  updates.append(entries);
+  let request=0;
+  async function refreshNotices(){
+    const index=++request;
+    try{
+      const result=await MushaWorkspace.withTimeout(db.from('notifications')
+        .select(MushaPortal.notificationFields+',lead_id').eq('recipient_id',user.id)
+        .order('created_at',{ascending:false}).limit(30));
+      if(result.error)throw result.error;
+      const previews=await MushaMarket.notificationPreviews(db,current,result.data).catch(()=>new Map());
+      if(index!==request)return;
+      entries.replaceChildren();
+      MushaPortal.notifications(entries,db,user,result.data,row=>{
+        const summary=previews.get(row.lead_id);
+        return summary&&row.title==='New matching request'?MushaMarket.leadNotification(summary):null;
+      });
+    }catch{
+      if(index===request && !entries.childElementCount)MushaWorkspace.failure(entries,'Notifications could not be loaded.');
+    }
+  }
+  refreshNotices();
+  const channel=db.channel('musha-pro-notices-'+user.id).on('postgres_changes',{
+    event:'INSERT',schema:'public',table:'notifications',filter:'recipient_id=eq.'+user.id
+  },refreshNotices).subscribe(status=>{if(status==='SUBSCRIBED')refreshNotices();});
+  window.addEventListener('online',refreshNotices);
+  window.addEventListener('pagehide',event=>{
+    if(event.persisted)return;
+    window.removeEventListener('online',refreshNotices);
+    db.removeChannel(channel);
+  });
   left.append(updates);
 }
 const signOut=async()=>{const {error}=await db.auth.signOut();if(error)throw error;authRedirect();};

@@ -42,3 +42,5 @@ New uploads save a separate 16-pixel preview and a full-size job image. The brow
 The inbox persists independent read positions for each participant. It refreshes via existing message notifications and a fallback poll when the portal is open. It gives customers and businesses in-app unread counts. Browser push, WhatsApp delivery and email delivery are separate from the in-app inbox.
 
 The [service search catalogue](service-search-terms.csv) lists the service names, families and aliases used by search.
+
+Apply `database/lead-notification-previews.sql` after the inbox migration. New matching in-app notifications link to the job and fetch an authorized preview when opened. The notice stores the service and job reference. The preview RPC supplies the masked contact fields. The map uses the service town’s catalogue coordinates. Earlier notifications keep their text summaries.

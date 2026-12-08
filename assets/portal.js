@@ -219,7 +219,7 @@
 
   const notificationFields = 'id,title,body,read_at,created_at';
 
-  function notifications(root, db, user, rows) {
+  function notifications(root, db, user, rows, decorate) {
     if (!rows.length) {
       root.append(el('p','portal-empty','You’re all caught up. Updates will appear here.'));
       return;
@@ -230,6 +230,8 @@
       const body = el('div');
       body.append(el('strong',null,row.title || 'Notification'),el('p',null,row.body),el('small',null,date(row.created_at)));
       if(row.title==='New marketplace message')body.append(anchor('Open messages','/dashboard/'+document.body.dataset.role+'/messages/','portal-link'));
+      const preview=decorate?.(row);
+      if(preview){body.classList.add('lead-notice-body');body.append(preview);}
       item.append(body);
       if (!row.read_at) {
         const button = el('button','portal-outline','Mark as read');

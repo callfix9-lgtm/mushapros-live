@@ -144,6 +144,59 @@ window.MushaMarket = (() => {
     }
   }
 
+  function leadSummary(job,preview){
+    const box=element('div');box.className='lead-summary';
+    const facts=element('dl');facts.className='lead-summary-facts';
+    const area=window.places?.find(place=>place.slug===job.town_slug);
+    const locationLabel=job.work_mode==='remote'?'Remote':area?[area.name,area.province].filter(Boolean).join(', '):'On-site';
+    const add=(label,value)=>{
+      const row=element('div');row.append(element('dt',label),element('dd',value));facts.append(row);
+    };
+    add('Service area',locationLabel);
+    if(preview.phone_mask)add('Phone',preview.phone_mask);
+    if(preview.email_mask)add('Email',preview.email_mask);
+    if(job.status==='open' && (job.claimed_count??0)<5 && preview.claim_cost!=null){
+      add('Claim cost',preview.claim_cost===0?'Free during launch':preview.claim_cost+' credits');
+    }
+    box.append(facts);
+    if(job.work_mode==='local'&&area){
+      const side=element('div');side.className='lead-summary-area';
+      if(Number.isFinite(area.latitude)&&Number.isFinite(area.longitude)){
+        const span=.14,lat=area.latitude,lon=area.longitude;
+        const query=new URLSearchParams({bbox:[lon-span,lat-span,lon+span,lat+span].join(','),layer:'mapnik'});
+        const map=element('iframe');map.title='Approximate service area: '+locationLabel;
+        map.loading='lazy';map.referrerPolicy='no-referrer';map.src='https://www.openstreetmap.org/export/embed.html?'+query;
+        side.append(map);
+      }
+      const query=[area.name,area.province,'Zimbabwe'].filter(Boolean).join(', ');
+      side.append(externalLink('View approximate area',
+        'https://www.google.com/maps/search/?'+new URLSearchParams({api:'1',query})));
+      box.append(side);
+    }
+    return box;
+  }
+
+  async function notificationPreviews(db,pro,rows){
+    const targets=[...new Set(rows.filter(row=>row.title==='New matching request').map(row=>row.lead_id).filter(Boolean))];
+    if(!targets.length||pro?.status!=='approved')return new Map();
+    const [jobs,previews]=await Promise.all([
+      MushaWorkspace.withTimeout(db.from('jobs').select(jobFields).in('id',targets)),
+      MushaWorkspace.withTimeout(db.rpc('market_lead_previews',{business:pro.id,targets}))
+    ]);
+    if(jobs.error||previews.error)throw jobs.error||previews.error;
+    const byId=new Map(previews.data.map(preview=>[preview.id,preview]));
+    return new Map(jobs.data.filter(job=>byId.has(job.id)).map(job=>[job.id,{job,preview:byId.get(job.id)}]));
+  }
+
+  function leadNotification({job,preview}){
+    const block=element('div');block.className='lead-notice-preview';
+    if(preview.first_name)block.append(element('p',preview.first_name+' is looking for help with '+MushaPortal.serviceTitle(job)+'.'));
+    block.append(leadSummary(job,preview));
+    block.append(element('p',(job.claimed_count??0)+' of 5 slots claimed · '+leadAge(job.created_at)));
+    block.append(MushaPortal.anchor('View request','/dashboard/pro/tools/requests/#job-'+job.id,'portal-primary'));
+    return block;
+  }
+
   async function businessFeed(root,db,pro,view='leads') {
     const overview=view==='overview';
     const jobsView=view==='jobs';
@@ -246,8 +299,6 @@ window.MushaMarket = (() => {
     function createCard(job,prior,claimed,preview) {
       const card=element('article');card.className='tools-request';
       card.id='job-'+job.id;
-      const area=window.places?.find(p=>p.slug===job.town_slug);
-      const locationLabel=job.work_mode==='remote'?'Remote':area?area.name+', '+area.province:'On-site';
       const service=MushaPortal.serviceTitle(job);
       const head=element('div');head.className='lead-card-heading';
       head.append(element('h3',service));
@@ -263,14 +314,14 @@ window.MushaMarket = (() => {
       if(preview.first_name)card.append(element('p',preview.first_name+' is looking for help with this job.'));
       const meta=element('dl');meta.className='lead-meta';
       for(const [label,value] of [
-        ['Category',window.services?.find(item=>item.slug===job.service_slug)?.category||job.title],['Location',locationLabel],['Urgency',job.urgency],
+        ['Category',window.services?.find(item=>item.slug===job.service_slug)?.category||job.title],['Urgency',job.urgency],
         ['Budget',job.budget_usd!=null?'US$'+job.budget_usd:'—'],
         ...(jobsView?[['Status',job.status==='completed'?'Completed':'Assigned']]:[])
       ]) if(value)meta.append(element('dt',label),element('dd',value));
       for(const term of Array.from(meta.querySelectorAll('dt'))){
         const pair=element('div'),value=term.nextElementSibling;term.before(pair);pair.append(term,value);
       }
-      card.append(meta);
+      card.append(leadSummary(job,preview),meta);
       if(!jobsView){
         const capacity=element('p');capacity.className='lead-capacity';card.append(capacity);
       }
@@ -285,13 +336,6 @@ window.MushaMarket = (() => {
         details.dataset.claimedDetails='';
       }else if(!jobsView){
         const masked=element('div');masked.className='lead-locked';
-        if(preview.email_mask)masked.append(element('p','Email: '+preview.email_mask));
-        if(preview.phone_mask)masked.append(element('p','Phone: '+preview.phone_mask));
-        if(area&&job.work_mode==='local'){
-          const query=[area.name,area.province,'Zimbabwe'].filter(Boolean).join(', ');
-          masked.append(externalLink('View approximate service area',
-            'https://www.google.com/maps/search/?'+new URLSearchParams({api:'1',query})));
-        }
         if(Number(preview.photo_count)>0){
           const images=element('div');images.className='lead-photo-placeholders';images.setAttribute('aria-hidden','true');
           for(let i=0;i<Math.min(3,preview.photo_count);i++)images.append(element('span'));
@@ -623,5 +667,5 @@ window.MushaMarket = (() => {
       lazy(body,'Professionals and reviews',target=>customerFeatures(target,db,job,uid));
     }
   }
-  return {professional,businessFeed,customer,photoPanel,rpc,lazy,leadAge};
+  return {professional,businessFeed,customer,photoPanel,rpc,lazy,leadAge,notificationPreviews,leadNotification};
 })();
