@@ -12,6 +12,8 @@
     return new Intl.DateTimeFormat('en-ZW',{hour:'numeric',minute:'2-digit',timeZone:'Africa/Harare'}).format(new Date(value));
   }
 
+  const dayKey = value => new Intl.DateTimeFormat('en-CA',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:'Africa/Harare'}).format(new Date(value));
+  const threadTime = value => dayKey(value)===dayKey(Date.now())?timestamp(value):date(value);
   async function open() {
     const {data:{user},error} = await db.auth.getUser();
     if (!user && (!error || error.name==='AuthSessionMissingError' || error.status===401)) return navigate();
@@ -47,29 +49,37 @@
     const search = el('input','inbox-search');
     Object.assign(search,{type:'search',placeholder:'Search conversations',autocomplete:'off'});
     search.setAttribute('aria-label','Search conversations');
-    list.prepend(search);
+    const filters=el('div','inbox-filters');
+    filters.setAttribute('aria-label','Conversation filters');
+    let unreadOnly=false;
+    for(const [label,value] of [['All',false],['Unread',true]]){
+      const button=el('button','inbox-filter',label);button.type='button';button.setAttribute('aria-pressed',String(!value));
+      button.onclick=()=>{unreadOnly=value;for(const option of filters.children)option.setAttribute('aria-pressed',String(option===button));drawList();};
+      filters.append(button);
+    }
+    list.prepend(search,filters);
 
     function drawList() {
       const focused = document.activeElement?.dataset.thread;
       const term = search.value.trim().toLocaleLowerCase();
-      const filter = threads.filter(thread=>[thread.title,thread.peer,thread.last_message]
+      const filter = threads.filter(thread=>(!unreadOnly||thread.unread>0)&&[thread.title,thread.peer,thread.last_message]
         .some(value=>String(value||'').toLocaleLowerCase().includes(term)));
       results.replaceChildren();
       if (!filter.length && ready) results.append(el('p','portal-empty',
-        term ? 'No matching conversations.' : 'No conversations yet. Messages appear here after a lead is claimed.'));
+        term || unreadOnly ? 'No matching conversations.' : 'No conversations yet. Messages appear here after a lead is claimed.'));
       for (const thread of filter) {
         const item = el('a','inbox-thread');
         item.href = '#thread-'+thread.id;
         item.dataset.thread = thread.id;
         if (thread.id===current) item.setAttribute('aria-current','true');
-        const initials = el('span','inbox-avatar',thread.peer.trim().slice(0,1).toUpperCase());
+        const initials = el('span','inbox-avatar',String(thread.peer||'Customer').trim().split(/\s+/).slice(0,2).map(word=>word[0]).join('').toUpperCase());
         initials.setAttribute('aria-hidden','true');
         const text = el('span','inbox-thread-copy');
         const title = el('span','inbox-thread-title');
-        title.append(el('strong',null,thread.peer),el('small',null,date(thread.updated_at)));
+        title.append(el('strong',null,thread.peer),el('small',null,threadTime(thread.updated_at)));
         const preview = el('span','inbox-thread-preview',
           thread.last_message ? (thread.last_mine?'You: ':'')+thread.last_message : thread.title);
-        text.append(title,preview);
+        text.append(title,el('span','inbox-thread-job',thread.title),preview);
         item.append(initials,text);
         if (thread.unread>0) {
           const count=el('span','portal-unread',thread.unread>99?'99+':String(thread.unread));
@@ -136,13 +146,18 @@
       const field=el('textarea');
       Object.assign(field,{maxLength:5000,rows:2,required:true,placeholder:'Write a message'});
       field.setAttribute('aria-label','Message');
-      const send=el('button','portal-primary','Send message');
+      const send=el('button','portal-primary inbox-send','Send');
       send.type='submit';
       const clearDraft=MushaPortal.draft('inbox:'+user.id+':'+thread.id,{body:field});
+      field.addEventListener('keydown',event=>{
+        if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing&&!event.repeat&&matchMedia('(pointer:fine)').matches){
+          event.preventDefault();form.requestSubmit();
+        }
+      });
       form.append(field,send);
       conversation.append(header,messages,status,form);
       heading.focus({preventScroll:true});
-      let lastRender='', request=0, busy=false, liveReadPending=false;
+      let lastRender='', request=0, busy=false, liveReadPending=false, historyLimit=100;
       async function markRead(last) {
         if(!last||marked.get(thread.id)===last.id||document.hidden||current!==thread.id||liveReadPending)return;
         if(messages.scrollHeight-messages.scrollTop-messages.clientHeight>64)return;
@@ -161,14 +176,16 @@
         const index=++request;
         try{
           const {data,error}=await withTimeout(db.from('messages').select('id,body,sender_id,created_at')
-            .eq('conversation_id',thread.id).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(100));
+            .eq('conversation_id',thread.id).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(historyLimit));
           if(index!==request||current!==thread.id)return;
           if(error)throw error;
-          const key=data[0]?.id||'empty';
+          const key=data.map(item=>item.id).join(',')||'empty';
           lastIncoming=data.find(item=>item.sender_id!==user.id);
           if(lastRender!==key){
             const follow=lastRender===''||messages.scrollHeight-messages.scrollTop-messages.clientHeight<=64;
+            const oldHeight=messages.scrollHeight,oldTop=messages.scrollTop;
             messages.replaceChildren();
+            if(data.length===historyLimit&&historyLimit<500){const older=el('button','portal-outline inbox-older','Load earlier messages');older.type='button';older.onclick=()=>{historyLimit+=100;refresh();};const row=el('li','inbox-day');row.append(older);messages.append(row);}
             if(!data.length)messages.append(el('li','inbox-placeholder','Start the conversation with a message.'));
             let day;
             for(const item of [...data].reverse()){
@@ -181,7 +198,7 @@
               bubble.lastChild.dateTime=item.created_at;
               messages.append(bubble);
             }
-            if(follow)messages.scrollTop=messages.scrollHeight;
+            if(follow)messages.scrollTop=messages.scrollHeight;else messages.scrollTop=Math.max(0,oldTop+messages.scrollHeight-oldHeight);
             lastRender=key;
           }
           await markRead(lastIncoming);
