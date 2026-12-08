@@ -1,7 +1,7 @@
 -- Customer-controlled closure without requiring a quotation.
 begin;
 alter table public.jobs add column if not exists customer_closed_at timestamptz;
-create or replace function public.close_customer_request(request_id uuid)
+create or replace function private.close_customer_request(request_id uuid)
 returns void language plpgsql security definer set search_path='' as $$
 declare j public.jobs;
 begin
@@ -15,6 +15,7 @@ begin
  update public.jobs set status='cancelled', customer_closed_at=now() where id=j.id;
 end;
 $$;
-revoke all on function public.close_customer_request(uuid) from public,anon;
-grant execute on function public.close_customer_request(uuid) to authenticated;
+create or replace function public.close_customer_request(request_id uuid) returns void language sql security invoker set search_path='' as $ select private.close_customer_request(request_id) $;
+revoke all on function private.close_customer_request(uuid),public.close_customer_request(uuid) from public,anon,authenticated;
+grant execute on function private.close_customer_request(uuid),public.close_customer_request(uuid) to authenticated;
 commit;
