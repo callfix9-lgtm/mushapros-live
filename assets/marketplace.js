@@ -135,7 +135,12 @@ window.MushaMarket = (() => {
       const address=[details.address,place?.name,place?.province,'Zimbabwe'].filter(Boolean).join(', ');
       const destination=coordinates||address;
       if(details.address)location.append(element('p',address));
-      if(coordinates)location.append(element('p',coordinates));
+      if(coordinates){
+        location.append(element('p',coordinates));
+        const host=element('div');let mounted=false;
+        location.addEventListener('toggle',()=>{if(location.open&&!mounted){mounted=true;if(window.MushaLocalMap)MushaLocalMap.mount(host,{lat:details.latitude,lon:details.longitude,span:.012,marker:true});else host.textContent='Local map unavailable.';}});
+        location.append(host);
+      }
       const maps=new URL('https://www.google.com/maps/dir/');
       maps.search=new URLSearchParams({api:'1',destination});
       location.append(externalLink('Get directions in Google Maps',maps.href));
@@ -162,13 +167,12 @@ window.MushaMarket = (() => {
     if(job.work_mode==='local'&&area){
       const side=element('div');side.className='lead-summary-area';
       if(Number.isFinite(area.latitude)&&Number.isFinite(area.longitude)){
-        const lat=area.latitude,lon=area.longitude,dy=7/111.32,dx=dy/Math.max(.1,Math.cos(lat*Math.PI/180));
-        const query=new URLSearchParams({bbox:[lon-dx,lat-dy,lon+dx,lat+dy].join(','),layer:'mapnik'});
-        const map=element('iframe');map.title='Approximate service area: '+locationLabel;
-        map.loading='lazy';map.referrerPolicy='no-referrer';const detail=element('details');detail.className='lead-area-map';
+        const lat=area.latitude,lon=area.longitude;
+        const detail=element('details');detail.className='lead-area-map';
         detail.append(element('summary','Approximate area · 7 km radius'));
-        detail.addEventListener('toggle',()=>{if(detail.open&&!map.getAttribute('src'))map.src='https://www.openstreetmap.org/export/embed.html?'+query;});
-        detail.append(map);side.append(detail);
+        const host=element('div');let mounted=false;
+        detail.addEventListener('toggle',()=>{if(detail.open&&!mounted){mounted=true;if(window.MushaLocalMap)MushaLocalMap.mount(host,{lat,lon,span:.085,radiusKm:7});else host.textContent='Local map unavailable.';}});
+        detail.append(host);side.append(detail);
       }
       const query=[area.name,area.province,'Zimbabwe'].filter(Boolean).join(', ');
       side.append(externalLink('View approximate area',
