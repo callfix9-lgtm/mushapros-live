@@ -8,7 +8,7 @@ create table if not exists private.direct_service_requests(
  id uuid primary key default gen_random_uuid(), job_id uuid not null references public.jobs(id),
  customer_id uuid not null references auth.users(id), recipient_id uuid not null references auth.users(id),
  target_id uuid not null, target_kind text not null check(target_kind in ('business','managed')),
- target_name text not null, created_at timestamptz not null default now(),
+ target_name text not null, message text not null default '' check(char_length(message)<=1000), share_contact boolean not null default false, created_at timestamptz not null default now(),
  status text not null default 'new' check(status in ('new','reviewed','declined')),
  unique(job_id,target_kind,target_id));
 create table if not exists private.business_contact_opt_in(
@@ -58,7 +58,7 @@ language sql stable security definer set search_path='' as $$
  from private.managed_service_desks d where d.owner_id<>auth.uid() and private.verified_request_user()
  ) x
 $$;
-create or replace function private.send_direct_request_v1(request_id uuid,target uuid,kind text) returns uuid
+create or replace function private.send_direct_request_v1(request_id uuid,target uuid,kind text,note text,share boolean) returns uuid
 language plpgsql security definer set search_path='' as $$
 declare j public.jobs; recipient uuid; label text; saved uuid;
 begin
@@ -70,17 +70,20 @@ begin
  elsif kind='managed' then
  select owner_id,'MushaPros • '||name into recipient,label from private.managed_service_desks where id=target;
  end if;
+ if char_length(coalesce(note,''))>1000 then raise exception 'Message is too long'; end if;
  if recipient is null or recipient=auth.uid() then raise exception 'Provider unavailable'; end if;
- insert into private.direct_service_requests(job_id,customer_id,recipient_id,target_id,target_kind,target_name)
- values(j.id,auth.uid(),recipient,target,kind,label) on conflict(job_id,target_kind,target_id) do nothing returning id into saved;
+ insert into private.direct_service_requests(job_id,customer_id,recipient_id,target_id,target_kind,target_name,message,share_contact)
+ values(j.id,auth.uid(),recipient,target,kind,label,coalesce(note,''),coalesce(share,false)) on conflict(job_id,target_kind,target_id) do nothing returning id into saved;
  if saved is null then select id into saved from private.direct_service_requests where job_id=j.id and target_id=target and target_kind=kind; end if;
  return saved;
 end $$;
 create or replace function private.direct_request_inbox_v1(workspace text) returns jsonb
 language sql stable security definer set search_path='' as $$
  select coalesce(jsonb_agg(to_jsonb(x) order by x.created_at desc),'[]'::jsonb) from (
- select s.id,s.target_name,s.status,s.created_at,j.title,j.status job_status,j.town_slug,j.urgency,j.budget_usd
- from private.direct_service_requests s join public.jobs j on j.id=s.job_id
+ select s.id,s.target_name,s.status,s.created_at,j.title,j.status job_status,j.town_slug,j.urgency,j.budget_usd,s.message,
+ case when workspace='pro' and s.share_contact then c.phone end customer_phone,
+ case when workspace='pro' and s.share_contact then c.whatsapp end customer_whatsapp
+ from private.direct_service_requests s join public.jobs j on j.id=s.job_id left join public.job_contacts c on c.job_id=j.id
  where private.verified_request_user() and ((workspace='customer' and s.customer_id=auth.uid())
  or (workspace='pro' and s.recipient_id=auth.uid() and (s.target_kind='managed' or exists(select 1 from public.professionals p where p.id=s.target_id and p.owner_id=auth.uid() and p.status='approved'))))
  order by s.created_at desc limit 100) x
@@ -115,9 +118,9 @@ $$;
 create or replace function public.company_directory_v1() returns jsonb language sql security invoker set search_path='' as $$ select private.company_directory_v1() $$;
 revoke all on function private.company_directory_v1(),public.company_directory_v1() from public,anon,authenticated;
 grant execute on function private.company_directory_v1(),public.company_directory_v1() to authenticated;
-create or replace function public.send_direct_request_v1(request_id uuid,target uuid,kind text) returns uuid language sql security invoker set search_path='' as $$ select private.send_direct_request_v1(request_id,target,kind) $$;
-revoke all on function private.send_direct_request_v1(uuid,uuid,text),public.send_direct_request_v1(uuid,uuid,text) from public,anon,authenticated;
-grant execute on function private.send_direct_request_v1(uuid,uuid,text),public.send_direct_request_v1(uuid,uuid,text) to authenticated;
+create or replace function public.send_direct_request_v1(request_id uuid,target uuid,kind text,note text,share boolean) returns uuid language sql security invoker set search_path='' as $$ select private.send_direct_request_v1(request_id,target,kind,note,share) $$;
+revoke all on function private.send_direct_request_v1(uuid,uuid,text,text,boolean),public.send_direct_request_v1(uuid,uuid,text,text,boolean) from public,anon,authenticated;
+grant execute on function private.send_direct_request_v1(uuid,uuid,text,text,boolean),public.send_direct_request_v1(uuid,uuid,text,text,boolean) to authenticated;
 create or replace function public.direct_request_inbox_v1(workspace text) returns jsonb language sql security invoker set search_path='' as $$ select private.direct_request_inbox_v1(workspace) $$;
 revoke all on function private.direct_request_inbox_v1(text),public.direct_request_inbox_v1(text) from public,anon,authenticated;
 grant execute on function private.direct_request_inbox_v1(text),public.direct_request_inbox_v1(text) to authenticated;
