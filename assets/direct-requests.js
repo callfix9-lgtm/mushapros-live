@@ -53,7 +53,7 @@ window.MushaDirect = (() => {
     const input=E('input');input.type='search';input.placeholder='Search companies or services';input.setAttribute('aria-label','Search companies or services');
     const grid=E('div','direct-grid');panel.append(input,grid);root.append(panel);
     function draw(){const q=input.value.trim().toLowerCase();grid.replaceChildren();const matched=companies.filter(p=>[p.name,p.description,...(p.services||[])].join(' ').toLowerCase().includes(q));
-      for(const p of matched){const a=A('',dir+'?'+new URLSearchParams({company:p.id,kind:p.kind,...(jobId?{job:jobId}:{})}));a.className='direct-card';const info=E('div');info.append(E('strong',null,p.name),E('small',null,(p.services||[]).join(' · ')||p.description),E('small',null,p.kind==='managed'?'Managed referral desk':'Approved business'));a.append(avatar(p),info,E('span',null,'›'));grid.append(a);}
+      for(const p of matched){const a=A('',dir+'?'+new URLSearchParams({company:p.id,kind:p.kind,...(jobId?{job:jobId}:{})}));a.className='direct-card';const info=E('div');info.append(E('strong',null,p.name),E('small','direct-description',p.kind==='managed'?p.description.split('. Managed referral desk;')[0]:(p.services||[]).join(' · ')||p.description),E('small',null,p.kind==='managed'?'Managed referral desk':'Approved business'));a.append(avatar(p),info,E('span',null,'›'));grid.append(a);}
       if(!matched.length)message(grid,'No matching profiles. Try a different service.');
     }input.oninput=draw;draw();
     await inbox(root,db,'customer');
