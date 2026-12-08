@@ -168,7 +168,9 @@ function attachSearch(input,{onCustom,onSelect}={}) {
   });
 }
 
-function attachTownSearch(input,items,{labelOf=p=>p.name+', '+p.province,onSelect,valueOf=labelOf}={}){
+function attachTownSearch(input,items,settings={}){
+  const {labelOf=p=>p.name+', '+p.province,onSelect}=settings;
+  const valueOf=Object.prototype.hasOwnProperty.call(settings,'valueOf')&&typeof settings.valueOf==='function'?settings.valueOf:labelOf;
   input.removeAttribute('list');
   return attachOptions(input,'Suggested locations',query=>{
     const text=normalizeService(query);
