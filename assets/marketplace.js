@@ -201,11 +201,24 @@ window.MushaMarket = (() => {
     return new Map(jobs.data.filter(job=>byId.has(job.id)).map(job=>[job.id,{job,preview:byId.get(job.id)}]));
   }
 
+  function leadSlots(count,label=count+' of 5 claimed'){
+    const indicator=element('div');indicator.className='slots';
+    const row=element('div');row.className='slots-row';row.setAttribute('aria-hidden','true');
+    for(let i=0;i<5;i++){
+      const taken=i<count;
+      const slot=element('span',taken?'✓':'');
+      slot.className=taken?'slot is-claimed':'slot';
+      row.append(slot);
+    }
+    indicator.append(row,element('span',label));
+    return indicator;
+  }
+
   function leadNotification({job,preview}){
     const block=element('div');block.className='lead-notice-preview';
     if(preview.first_name)block.append(element('p',preview.first_name+' is looking for help with '+MushaPortal.serviceTitle(job)+'.'));
     block.append(leadSummary(job,preview));
-    block.append(element('p',(job.claimed_count??0)+' of 5 slots claimed · '+leadAge(job.created_at)));
+    block.append(leadSlots(job.claimed_count??0),element('p',leadAge(job.created_at)));
     block.append(MushaPortal.anchor('View request',leadUrl(job.id),'portal-primary'));
     return block;
   }
@@ -287,7 +300,7 @@ window.MushaMarket = (() => {
       if(!detail){
         const area=element('p',leadArea(job).label);area.className='lead-compact-area';
         const actions=element('div');actions.className='lead-compact-actions';
-        if(job.status==='open'&&!claimed)actions.append(element('span',(job.claimed_count??0)+' of 5 claimed'));
+        if(job.status==='open'&&!claimed)actions.append(leadSlots(job.claimed_count??0));
         else actions.append(element('span',job.status==='completed'?'Completed':job.status==='assigned'?'Assigned':prior?'Quoted':claimed?'Claimed':'Unavailable'));
         const more=MushaPortal.anchor('See more',leadUrl(job.id),'portal-outline lead-more');
         more.setAttribute('aria-label','See more about '+service);
@@ -308,7 +321,7 @@ window.MushaMarket = (() => {
       }
       card.append(leadSummary(job,preview,claimed),meta);
       if(!jobsView){
-        const capacity=element('p');capacity.className='lead-capacity';card.append(capacity);
+        const capacity=element('div');capacity.className='lead-capacity';card.append(capacity);
       }
       if(claimed){
         const details=lazy(card,'Customer details and job answers',body=>claimDetails(body,db,job,pro));
@@ -445,7 +458,10 @@ window.MushaMarket = (() => {
           if(capacity){
             const count=claimed_count??0;
             const meter=count>=5?'5/5 claimed · Lead full':(5-count)+' of 5 slots available';
-            if(capacity.dataset.count!==String(count)){capacity.dataset.count=String(count);capacity.replaceChildren(element('span',meter));const slots=element('span');slots.className='market-slots';for(let i=0;i<5;i++){const bar=element('i');if(i<count)bar.className='filled';slots.append(bar);}capacity.append(slots);}
+            if(capacity.dataset.count!==String(count)){
+              capacity.dataset.count=String(count);
+              capacity.replaceChildren(leadSlots(count,meter));
+            }
             const full=count>=5;
             const button=entry.card.querySelector('.lead-claim');
             if(button){
