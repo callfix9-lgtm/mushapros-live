@@ -229,3 +229,54 @@ body.business .pro-panel .pro-step p{margin:6px 0 12px;line-height:1.45}
 .service-options [role=option]+[role=option] { border-top:1px solid #e1e8f0; }
 .service-options [role=option][aria-selected=true], .service-options [role=option]:hover { background:#e8f0f8; color:#172d43; }
 .service-options small { font-size:.8rem; color:#42576b; }
+
+
+/* Consistent single-row mobile header, including 320px phones.
+   Open navigation occupies its own row only while the menu is expanded. */
+@media(max-width:790px){
+  body > .home-header.home-nav-ready{
+    display:grid;grid-template-columns:minmax(0,1fr) max-content max-content;
+    grid-template-rows:auto;align-items:center;gap:6px;
+    width:100%;min-width:0;min-height:60px;padding:8px 10px;
+    box-sizing:border-box;flex-wrap:nowrap;
+  }
+  body > .home-header.home-nav-ready .home-brand{
+    grid-column:1;grid-row:1;display:flex;align-items:center;gap:5px;
+    min-width:0;white-space:nowrap;line-height:1.15;
+    font-size:clamp(.82rem,3.8vw,1.02rem);
+  }
+  body > .home-header.home-nav-ready .home-brand img{
+    width:30px;height:30px;flex:0 0 30px;object-fit:contain;
+  }
+  body > .home-header.home-nav-ready .home-brand span{
+    display:block;min-width:0;max-width:none;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal;font-size:inherit;
+  }
+  body > .home-header.home-nav-ready .home-request,
+  body > .home-header.home-nav-ready .home-menu-toggle{
+    grid-row:1;min-height:44px;min-width:44px;width:auto;
+    padding:0 9px;white-space:nowrap;line-height:1.2;
+    font-size:clamp(.78rem,3.4vw,.875rem);box-sizing:border-box;
+  }
+  body > .home-header.home-nav-ready .home-request{grid-column:2}
+  body > .home-header.home-nav-ready .home-menu-toggle{grid-column:3;gap:5px}
+  body > .home-header.home-nav-ready .home-menu-icon{flex:0 0 14px}
+  body > .home-header.home-nav-ready .home-navigation{
+    grid-column:1/-1;grid-row:2;min-width:0;width:100%;margin:0;
+  }
+  body > .home-header.home-nav-ready .home-navigation[hidden],
+  body > .home-header.home-nav-ready .home-menu-toggle[hidden]{display:none}
+}
+@media(max-width:360px){
+  body > .home-header.home-nav-ready{padding-inline:8px;gap:5px}
+  body > .home-header.home-nav-ready .home-brand{font-size:.82rem;gap:4px}
+  body > .home-header.home-nav-ready .home-brand img{width:26px;height:26px;flex-basis:26px}
+  body > .home-header.home-nav-ready .home-request,
+  body > .home-header.home-nav-ready .home-menu-toggle{padding-inline:7px;font-size:.78rem}
+}
+@media(max-width:300px){
+  body > .home-header.home-nav-ready .home-menu-toggle span:last-child{
+    position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
+  }
+  body > .home-header.home-nav-ready .home-menu-toggle{padding-inline:0}
+}
