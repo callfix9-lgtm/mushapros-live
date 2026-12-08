@@ -1,0 +1,136 @@
+-- Run after customer-request-closure.sql and existing marketplace migrations.
+begin;
+create table if not exists private.managed_service_desks(
+ id uuid primary key default gen_random_uuid(), owner_id uuid not null references auth.users(id),
+ slot integer not null, name text not null, description text not null,
+ unique(owner_id,slot));
+create table if not exists private.direct_service_requests(
+ id uuid primary key default gen_random_uuid(), job_id uuid not null references public.jobs(id),
+ customer_id uuid not null references auth.users(id), recipient_id uuid not null references auth.users(id),
+ target_id uuid not null, target_kind text not null check(target_kind in ('business','managed')),
+ target_name text not null, created_at timestamptz not null default now(),
+ status text not null default 'new' check(status in ('new','reviewed','declined')),
+ unique(job_id,target_kind,target_id));
+create table if not exists private.business_contact_opt_in(
+ professional_id uuid primary key references public.professionals(id) on delete cascade,
+ phone text, whatsapp text,
+ check(phone is null or phone ~ '^\+[1-9][0-9]{6,14}$'),
+ check(whatsapp is null or whatsapp ~ '^\+[1-9][0-9]{6,14}$'));
+alter table private.managed_service_desks enable row level security;
+alter table private.direct_service_requests enable row level security;
+alter table private.business_contact_opt_in enable row level security;
+revoke all on private.managed_service_desks,private.direct_service_requests,private.business_contact_opt_in from public,anon,authenticated;
+-- These are referral desks, not independent companies or verified tradespeople.
+insert into private.managed_service_desks(owner_id,slot,name,description)
+select u.id,v.slot,v.name,v.description from auth.users u
+cross join (values (1,'Plumbing & drainage','Plumbing and drainage assistance'),
+(2,'Construction','Building and construction projects'),
+(3,'Renovations','Home and commercial renovations'),
+(4,'Electrical','Electrical repair and installation'),
+(5,'Solar & backup power','Solar and backup power solutions'),
+(6,'Cleaning','Residential and commercial cleaning'),
+(7,'Gardening','Garden maintenance and landscaping'),
+(8,'Roofing & waterproofing','Roof repairs and waterproofing'),
+(9,'Painting & decorating','Interior and exterior painting'),
+(10,'Carpentry & joinery','Woodwork and cabinetry'),
+(11,'Appliance repairs','Household appliance repair assistance'),
+(12,'Security systems','CCTV and alarm installation'),
+(13,'IT support','Computer and network support'),
+(14,'Web development','Websites and digital systems'),
+(15,'Graphic design','Design and branding'),
+(16,'Photography','Photography and video services'),
+(17,'Events & catering','Event planning and catering'),
+(18,'Moving & transport','Moving and delivery assistance'),
+(19,'Vehicle services','Vehicle maintenance referrals'),
+(20,'Tutoring','Educational tutoring referrals')) v(slot,name,description)
+where lower(u.email)='callfix9@gmail.com' and u.email_confirmed_at is not null
+on conflict(owner_id,slot) do nothing;
+create or replace function private.company_directory_v1() returns jsonb
+language sql stable security definer set search_path='' as $$
+ select coalesce(jsonb_agg(to_jsonb(x) order by x.name),'[]'::jsonb) from (
+ select p.id,'business'::text kind,p.business_name name,coalesce(a.services,array[]::text[]) services,
+ 'Approved business profile'::text description
+ from public.professionals p left join public.business_applications a on a.professional_id=p.id
+ where p.status='approved' and p.owner_id<>auth.uid() and private.verified_request_user()
+ union all
+ select d.id,'managed', 'MushaPros • '||d.name,array[d.name],
+ d.description||'. Managed referral desk; availability and provider credentials must be confirmed.'
+ from private.managed_service_desks d where d.owner_id<>auth.uid() and private.verified_request_user()
+ ) x
+$$;
+create or replace function private.send_direct_request_v1(request_id uuid,target uuid,kind text) returns uuid
+language plpgsql security definer set search_path='' as $$
+declare j public.jobs; recipient uuid; label text; saved uuid;
+begin
+ if not private.verified_request_user() then raise exception 'Verified account required'; end if;
+ select * into j from public.jobs where id=request_id and customer_id=auth.uid() for update;
+ if not found or j.status<>'open' then raise exception 'Choose an open request'; end if;
+ if kind='business' then
+ select owner_id,business_name into recipient,label from public.professionals where id=target and status='approved';
+ elsif kind='managed' then
+ select owner_id,'MushaPros • '||name into recipient,label from private.managed_service_desks where id=target;
+ end if;
+ if recipient is null or recipient=auth.uid() then raise exception 'Provider unavailable'; end if;
+ insert into private.direct_service_requests(job_id,customer_id,recipient_id,target_id,target_kind,target_name)
+ values(j.id,auth.uid(),recipient,target,kind,label) on conflict(job_id,target_kind,target_id) do nothing returning id into saved;
+ if saved is null then select id into saved from private.direct_service_requests where job_id=j.id and target_id=target and target_kind=kind; end if;
+ return saved;
+end $$;
+create or replace function private.direct_request_inbox_v1(workspace text) returns jsonb
+language sql stable security definer set search_path='' as $$
+ select coalesce(jsonb_agg(to_jsonb(x) order by x.created_at desc),'[]'::jsonb) from (
+ select s.id,s.target_name,s.status,s.created_at,j.title,j.status job_status,j.town_slug,j.urgency,j.budget_usd
+ from private.direct_service_requests s join public.jobs j on j.id=s.job_id
+ where private.verified_request_user() and ((workspace='customer' and s.customer_id=auth.uid())
+ or (workspace='pro' and s.recipient_id=auth.uid() and (s.target_kind='managed' or exists(select 1 from public.professionals p where p.id=s.target_id and p.owner_id=auth.uid() and p.status='approved'))))
+ order by s.created_at desc limit 100) x
+$$;
+create or replace function private.review_direct_request_v1(request_id uuid,new_status text) returns void
+language plpgsql security definer set search_path='' as $$
+begin
+ if not private.verified_request_user() or new_status not in ('reviewed','declined') then raise exception 'Invalid action'; end if;
+ update private.direct_service_requests s set status=new_status where s.id=request_id and s.recipient_id=auth.uid()
+ and (s.target_kind='managed' or exists(select 1 from public.professionals p where p.id=s.target_id and p.owner_id=auth.uid() and p.status='approved'));
+ if not found then raise exception 'Request unavailable'; end if;
+end $$;
+create or replace function private.save_business_contact_v1(business uuid,call_number text,wa_number text) returns void
+language plpgsql security definer set search_path='' as $$
+begin
+ if not private.verified_request_user() or not exists(select 1 from public.professionals where id=business and owner_id=auth.uid() and status='approved') then raise exception 'Business unavailable'; end if;
+ insert into private.business_contact_opt_in values(business,nullif(trim(call_number),''),nullif(trim(wa_number),''))
+ on conflict(professional_id) do update set phone=excluded.phone,whatsapp=excluded.whatsapp;
+end $$;
+create or replace function private.business_contact_v1(request_id uuid) returns jsonb
+language sql stable security definer set search_path='' as $$
+ select coalesce(jsonb_agg(jsonb_build_object('professional_id',p.id,'phone',b.phone,'whatsapp',b.whatsapp)),'[]'::jsonb)
+ from public.jobs j join public.lead_claims l on l.job_id=j.id join public.professionals p on p.id=l.professional_id
+ join private.business_contact_opt_in b on b.professional_id=p.id
+ where j.id=request_id and j.customer_id=auth.uid() and p.status='approved' and private.verified_request_user()
+$$;
+create or replace function private.own_business_contact_v1(business uuid) returns jsonb
+language sql stable security definer set search_path='' as $$
+ select coalesce((select jsonb_build_object('phone',b.phone,'whatsapp',b.whatsapp) from private.business_contact_opt_in b
+ join public.professionals p on p.id=b.professional_id where p.id=business and p.owner_id=auth.uid() and private.verified_request_user()),'{}'::jsonb)
+$$;
+create or replace function public.company_directory_v1() returns jsonb language sql security invoker set search_path='' as $$ select private.company_directory_v1() $$;
+revoke all on function private.company_directory_v1(),public.company_directory_v1() from public,anon,authenticated;
+grant execute on function private.company_directory_v1(),public.company_directory_v1() to authenticated;
+create or replace function public.send_direct_request_v1(request_id uuid,target uuid,kind text) returns uuid language sql security invoker set search_path='' as $$ select private.send_direct_request_v1(request_id,target,kind) $$;
+revoke all on function private.send_direct_request_v1(uuid,uuid,text),public.send_direct_request_v1(uuid,uuid,text) from public,anon,authenticated;
+grant execute on function private.send_direct_request_v1(uuid,uuid,text),public.send_direct_request_v1(uuid,uuid,text) to authenticated;
+create or replace function public.direct_request_inbox_v1(workspace text) returns jsonb language sql security invoker set search_path='' as $$ select private.direct_request_inbox_v1(workspace) $$;
+revoke all on function private.direct_request_inbox_v1(text),public.direct_request_inbox_v1(text) from public,anon,authenticated;
+grant execute on function private.direct_request_inbox_v1(text),public.direct_request_inbox_v1(text) to authenticated;
+create or replace function public.review_direct_request_v1(request_id uuid,new_status text) returns void language sql security invoker set search_path='' as $$ select private.review_direct_request_v1(request_id,new_status) $$;
+revoke all on function private.review_direct_request_v1(uuid,text),public.review_direct_request_v1(uuid,text) from public,anon,authenticated;
+grant execute on function private.review_direct_request_v1(uuid,text),public.review_direct_request_v1(uuid,text) to authenticated;
+create or replace function public.save_business_contact_v1(business uuid,call_number text,wa_number text) returns void language sql security invoker set search_path='' as $$ select private.save_business_contact_v1(business,call_number,wa_number) $$;
+revoke all on function private.save_business_contact_v1(uuid,text,text),public.save_business_contact_v1(uuid,text,text) from public,anon,authenticated;
+grant execute on function private.save_business_contact_v1(uuid,text,text),public.save_business_contact_v1(uuid,text,text) to authenticated;
+create or replace function public.business_contact_v1(request_id uuid) returns jsonb language sql security invoker set search_path='' as $$ select private.business_contact_v1(request_id) $$;
+revoke all on function private.business_contact_v1(uuid),public.business_contact_v1(uuid) from public,anon,authenticated;
+grant execute on function private.business_contact_v1(uuid),public.business_contact_v1(uuid) to authenticated;
+create or replace function public.own_business_contact_v1(business uuid) returns jsonb language sql security invoker set search_path='' as $$ select private.own_business_contact_v1(business) $$;
+revoke all on function private.own_business_contact_v1(uuid),public.own_business_contact_v1(uuid) from public,anon,authenticated;
+grant execute on function private.own_business_contact_v1(uuid),public.own_business_contact_v1(uuid) to authenticated;
+commit;
