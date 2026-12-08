@@ -631,16 +631,15 @@ window.MushaMarket = (() => {
     if(!jobs.length)return;
     rpc(db,'reminders').catch(()=>{});
     const result=await db.from('quotes').select('id,job_id,amount,message,status,professionals(business_name)').in('job_id',jobs.map(j=>j.id)).order('created_at');
-    if(result.error){root.append(element('p','Quotations could not be loaded. Refresh to retry.'));return;}
+    if(result.error)root.append(element('p','Quotations could not be loaded. Refresh to retry.'));
     for(const job of jobs){
-      const offers=result.data.filter(q=>q.job_id===job.id);
+      const offers=(result.data||[]).filter(q=>q.job_id===job.id);
       const row=root.querySelector('[data-job="'+job.id+'"]');
       if(!row)continue;
       const body=row.querySelector('.portal-request-body');
-      const quotePanel=element('details');quotePanel.className='market-feature';
-      quotePanel.open=location.hash==='#'+row.id;
-      quotePanel.append(element('summary',offers.length ? 'Compare '+offers.length+' quotation'+(offers.length===1?'':'s') : 'Quotations'));
-      if(!offers.length)quotePanel.append(element('p','Matching professionals can send a quotation here.'));
+      const quotePanel=element('section');quotePanel.className='market-feature';
+      quotePanel.append(element('h4',offers.length ? 'Compare '+offers.length+' quotation'+(offers.length===1?'':'s') : 'Quotations'));
+      if(!offers.length)quotePanel.append(element('p','No quotations yet. You can still contact interested professionals directly.'));
       const grid=element('div');grid.className='portal-quote-grid';
       for(const q of offers){
         const card=element('article');
@@ -663,14 +662,14 @@ window.MushaMarket = (() => {
           location.reload();return 'Job completed.';
         });quotePanel.append(form);
       }
-      body.prepend(quotePanel);
+      body.append(quotePanel);
       const interested=element('section');interested.className='market-feature';
       interested.append(element('h4','Interested professionals'));
-      body.prepend(interested);
+      body.insertBefore(interested,quotePanel);
       try {
         const threads=await rpc(db,'threads',job.id);
         const claimed=threads.filter(t=>t.claimed_at);
-        if(!claimed.length)interested.append(element('p','No professionals have claimed this request yet.'));
+        if(!claimed.length)interested.append(element('p','No interested professionals yet. Check back for updates.'));
         for(const t of claimed){
           const person=element('article');
           person.append(element('strong',t.business_name||'Professional'));
@@ -680,7 +679,7 @@ window.MushaMarket = (() => {
       } catch {
         interested.append(element('p','Interested professionals could not be loaded. Refresh to retry.'));
       }
-      lazy(body,'Professionals and reviews',target=>customerFeatures(target,db,job,uid));
+      lazy(body,'Browse professionals, photos and reviews',target=>customerFeatures(target,db,job,uid));
     }
   }
   return {professional,businessFeed,customer,photoPanel,rpc,lazy,leadAge,notificationPreviews,leadNotification};
