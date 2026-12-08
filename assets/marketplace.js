@@ -664,6 +664,22 @@ window.MushaMarket = (() => {
         });quotePanel.append(form);
       }
       body.prepend(quotePanel);
+      const interested=element('section');interested.className='market-feature';
+      interested.append(element('h4','Interested professionals'));
+      body.prepend(interested);
+      try {
+        const threads=await rpc(db,'threads',job.id);
+        const claimed=threads.filter(t=>t.claimed_at);
+        if(!claimed.length)interested.append(element('p','No professionals have claimed this request yet.'));
+        for(const t of claimed){
+          const person=element('article');
+          person.append(element('strong',t.business_name||'Professional'));
+          inboxLink(person,'Send message','customer',t);
+          interested.append(person);
+        }
+      } catch {
+        interested.append(element('p','Interested professionals could not be loaded. Refresh to retry.'));
+      }
       lazy(body,'Professionals and reviews',target=>customerFeatures(target,db,job,uid));
     }
   }
