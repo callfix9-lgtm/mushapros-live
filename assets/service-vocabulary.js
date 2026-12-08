@@ -8,6 +8,8 @@ window.serviceFamilies=[
       "plumbers",
       "plumbing",
       "plumbing contractor",
+      "plumbing provider",
+      "plumbing service",
       "drainage",
       "drainage contractor",
       "pipefitter"
@@ -65,6 +67,8 @@ window.serviceFamilies=[
       "cleaner",
       "cleaners",
       "cleaning",
+      "cleaning provider",
+      "cleaning service",
       "domestic worker",
       "maid",
       "housekeeper",

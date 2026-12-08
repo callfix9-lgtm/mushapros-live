@@ -60,7 +60,7 @@ window.MushaMarket = (() => {
     const serviceLabel=element('h3','1. Select services'),areaLabel=element('h3','2. Select locations');const save=element('button','Save services and locations');save.type='button';save.disabled=true;
     details.append(serviceLabel,servicePicker.box,all,serviceChips,areaLabel,areaPicker.box,areaChips,save,status);
     const list=element('div');list.className='preference-saved';details.append(element('h3','Saved coverage'),list);
-    const feed=element('div');root.append(panel,feed);
+    const feed=element('div');root.append(feed,panel);
     function showSaved(){list.replaceChildren();if(!saved.length){list.append(element('p','No saved coverage yet.'));return;}
       const grouped=new Map();for(const p of saved){if(!grouped.has(p.coverage))grouped.set(p.coverage,[]);grouped.get(p.coverage).push(p.service_slug);}
       for(const [coverage,slugs] of grouped){const row=element('details');row.className='preference-location';row.append(element('summary',locationOf(coverage)+' · '+slugs.length+' services'));
@@ -72,8 +72,129 @@ window.MushaMarket = (() => {
       if(!rows.length){status.textContent='These preferences are already saved.';return;}save.disabled=true;status.textContent='Saving…';
       try{const result=await db.from('lead_preferences').upsert(rows,{onConflict:'professional_id,service_slug,coverage',ignoreDuplicates:true});if(result.error)throw result.error;await reload();chosenAreas.clear();draw(areaChips,chosenAreas);status.textContent='Saved '+rows.length+' service and location combinations.';feed.dispatchEvent(new Event('preferences-changed'));}catch(e){status.textContent=e.message||'Could not save. Try again.';}finally{save.disabled=false;}
     };
-    try{await reload();for(const p of saved)chosenServices.set(p.service_slug,nameOf(p.service_slug));draw(serviceChips,chosenServices);updateRemote();}catch(e){status.textContent='Could not load saved preferences. Refresh to retry.';}
+    reload().then(()=>{
+      for(const preference of saved)chosenServices.set(preference.service_slug,nameOf(preference.service_slug));
+      draw(serviceChips,chosenServices);updateRemote();
+    }).catch(()=>{status.textContent='Could not load saved preferences. Refresh to retry.';});
     return businessFeed(feed,db,pro);
+  }
+
+  const relativeTime=new Intl.RelativeTimeFormat('en',{numeric:'always'});
+  function leadAge(value, now=Date.now()){
+    const minutes=Math.max(0,Math.floor((now-Date.parse(value))/60000));
+    if(!Number.isFinite(minutes))return '';
+    if(minutes===0)return 'Just posted';
+    if(minutes<60)return relativeTime.format(-minutes,'minute');
+    if(minutes<1440){
+      const hours=Math.floor(minutes/60);
+      if(minutes%60>=30)return (hours===1?'An hour and a half':hours+' and a half hours')+' ago';
+      return hours===1?'An hour ago':relativeTime.format(-hours,'hour');
+    }
+    return relativeTime.format(-Math.floor(minutes/1440),'day');
+  }
+
+  function externalLink(label,url){
+    const link=element('a',label);
+    link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.className='feed-lead-link';
+    return link;
+  }
+
+  async function claimDetails(root,db,job,pro){
+    const result=await db.rpc('market_claim_details',{lead:job.id,business:pro.id});
+    if(result.error)throw result.error;
+    const details=result.data;
+    const contact=element('dl');
+    const fields=[['Full name',details.name],['Phone',details.phone],['WhatsApp',details.whatsapp],['Email',details.email]];
+    for(const [label,value] of fields){
+      if(!value)continue;
+      const item=element('dd');
+      const number=String(value).replace(/[^0-9+]/g,'');
+      if(label==='Phone'&&/^\+?[0-9]{7,15}$/.test(number)){
+        const link=element('a',value);link.href='tel:'+number;item.append(link);
+      }else if(label==='WhatsApp'&&/^\+[1-9][0-9]{6,14}$/.test(number)){
+        item.append(externalLink(value,'https://wa.me/'+number.slice(1)));
+      }else if(label==='Email'){
+        const link=element('a',value);link.href='mailto:'+encodeURIComponent(value).replace('%40','@');item.append(link);
+      }else item.textContent=value;
+      contact.append(element('dt',label),item);
+    }
+    if(contact.children.length)root.append(contact);
+    else root.append(element('p','This request uses in-app contact.'));
+    const work=element('dl');
+    for(const [question,answer] of [['Job description',details.description],
+      ...(window.MushaQuestions?.entries(job.service_slug,details.service_answers||{})||[])]){
+      if(answer)work.append(element('dt',question),element('dd',answer));
+    }
+    if(work.children.length)root.append(work);
+    if(job.work_mode==='local'&&(details.address||Number.isFinite(details.latitude))){
+      const location=element('details');location.className='market-feature';
+      location.append(element('summary','Job-site address and directions'));
+      const coordinates=Number.isFinite(details.latitude)&&Number.isFinite(details.longitude)
+        ?details.latitude+','+details.longitude:null;
+      const place=window.places?.find(item=>item.slug===job.town_slug);
+      const address=[details.address,place?.name,place?.province,'Zimbabwe'].filter(Boolean).join(', ');
+      const destination=coordinates||address;
+      if(details.address)location.append(element('p',address));
+      if(coordinates)location.append(element('p',coordinates));
+      const maps=new URL('https://www.google.com/maps/dir/');
+      maps.search=new URLSearchParams({api:'1',destination});
+      location.append(externalLink('Get directions in Google Maps',maps.href));
+      task(location,'Copy location',async()=>navigator.clipboard.writeText(destination));
+      root.append(location);
+    }
+  }
+
+  function leadSummary(job,preview){
+    const box=element('div');box.className='lead-summary';
+    const facts=element('dl');facts.className='lead-summary-facts';
+    const area=window.places?.find(place=>place.slug===job.town_slug);
+    const locationLabel=job.work_mode==='remote'?'Remote':area?[area.name,area.province].filter(Boolean).join(', '):'On-site';
+    const add=(label,value)=>{
+      const row=element('div');row.append(element('dt',label),element('dd',value));facts.append(row);
+    };
+    add('Service area',locationLabel);
+    if(preview.phone_mask)add('Phone',preview.phone_mask);
+    if(preview.email_mask)add('Email',preview.email_mask);
+    if(job.status==='open' && (job.claimed_count??0)<5 && preview.claim_cost!=null){
+      add('Claim cost',preview.claim_cost===0?'Free during launch':preview.claim_cost+' credits');
+    }
+    box.append(facts);
+    if(job.work_mode==='local'&&area){
+      const side=element('div');side.className='lead-summary-area';
+      if(Number.isFinite(area.latitude)&&Number.isFinite(area.longitude)){
+        const span=.14,lat=area.latitude,lon=area.longitude;
+        const query=new URLSearchParams({bbox:[lon-span,lat-span,lon+span,lat+span].join(','),layer:'mapnik'});
+        const map=element('iframe');map.title='Approximate service area: '+locationLabel;
+        map.loading='lazy';map.referrerPolicy='no-referrer';map.src='https://www.openstreetmap.org/export/embed.html?'+query;
+        side.append(map);
+      }
+      const query=[area.name,area.province,'Zimbabwe'].filter(Boolean).join(', ');
+      side.append(externalLink('View approximate area',
+        'https://www.google.com/maps/search/?'+new URLSearchParams({api:'1',query})));
+      box.append(side);
+    }
+    return box;
+  }
+
+  async function notificationPreviews(db,pro,rows){
+    const targets=[...new Set(rows.filter(row=>row.title==='New matching request').map(row=>row.lead_id).filter(Boolean))];
+    if(!targets.length||pro?.status!=='approved')return new Map();
+    const [jobs,previews]=await Promise.all([
+      MushaWorkspace.withTimeout(db.from('jobs').select(jobFields).in('id',targets)),
+      MushaWorkspace.withTimeout(db.rpc('market_lead_previews',{business:pro.id,targets}))
+    ]);
+    if(jobs.error||previews.error)throw jobs.error||previews.error;
+    const byId=new Map(previews.data.map(preview=>[preview.id,preview]));
+    return new Map(jobs.data.filter(job=>byId.has(job.id)).map(job=>[job.id,{job,preview:byId.get(job.id)}]));
+  }
+
+  function leadNotification({job,preview}){
+    const block=element('div');block.className='lead-notice-preview';
+    if(preview.first_name)block.append(element('p',preview.first_name+' is looking for help with '+MushaPortal.serviceTitle(job)+'.'));
+    block.append(leadSummary(job,preview));
+    block.append(element('p',(job.claimed_count??0)+' of 5 slots claimed · '+leadAge(job.created_at)));
+    block.append(MushaPortal.anchor('View request','/dashboard/pro/tools/requests/#job-'+job.id,'portal-primary'));
+    return block;
   }
 
   async function businessFeed(root,db,pro,view='leads') {
@@ -103,6 +224,36 @@ window.MushaMarket = (() => {
       const all=element('a','See all leads');all.href='/dashboard/pro/tools/requests/';all.className='feed-lead-link';list.append(all);
     }
     const entries = new Map();
+    const filters = element('div');filters.className='portal-toolbar';
+    let activeFilter=jobsView?'all':'available';
+    let rendered=[];
+    const filterOptions=jobsView?[['all','All jobs'],['assigned','Assigned'],['completed','Completed']]:
+      [['available','Available'],['claimed','Claimed'],['quoted','Quotations'],['all','All leads']];
+    const labels=Object.fromEntries(filterOptions);
+    const emptyFilter=element('p');emptyFilter.className='portal-empty';emptyFilter.hidden=true;
+    if(!overview){
+      list.insertBefore(filters,split.parentNode===list?split:results);
+      list.append(emptyFilter);
+      for(const [key,label] of filterOptions){
+        const button=element('button',label);button.type='button';button.className='portal-outline';button.dataset.filter=key;
+        button.onclick=()=>{activeFilter=key;renderFilter();};filters.append(button);
+      }
+    }
+    function renderFilter(){
+      if(overview)return;
+      const shown=rendered.filter(job=>{
+        const entry=entries.get(job.id);
+        const visible=activeFilter==='all'||(jobsView?job.status===activeFilter:
+          activeFilter==='available'?job.status==='open'&&!entry.claimed&&!entry.quoted&&(job.claimed_count??0)<5:
+          activeFilter==='claimed'?entry.claimed:entry.quoted);
+        entry.card.hidden=!visible;
+        return visible;
+      });
+      for(const button of filters.children)button.setAttribute('aria-pressed',String(button.dataset.filter===activeFilter));
+      emptyFilter.hidden=shown.length>0;
+      emptyFilter.textContent='No results in '+labels[activeFilter].toLowerCase()+'.';
+      if(!jobsView)updateLeadIndex(shown);
+    }
     let updating=false, refreshPending=false, connected=false, focusedJob=false, selectedLead;
     let indexState='';
     function selectLead(id,focus=false){
@@ -113,11 +264,12 @@ window.MushaMarket = (() => {
       const wide=matchMedia('(min-width:1000px)').matches;
       for(const [jobId,item] of entries)item.card.classList.toggle('lead-selected',jobId===id);
       for(const button of leadIndex.querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.lead===id));
+      entry.card.loadPhotoPreviews?.();
       if(focus||(wide&&changed)){
-        const answers=entry.card.querySelector('details');
-        if(answers)answers.open=true;
+        const details=entry.card.querySelector('[data-claimed-details]');
+        if(details)details.open=true;
       }
-      if(focus){entry.card.tabIndex=-1;entry.card.focus({preventScroll:true});}
+      if(focus){entry.card.tabIndex=-1;entry.card.focus({preventScroll:true});entry.card.scrollIntoView({block:'nearest'});}
     }
     function updateLeadIndex(jobs){
       const state=JSON.stringify(jobs.map(job=>[job.id,job.title,job.requested_service,job.town_slug,job.claimed_count]));
@@ -127,7 +279,7 @@ window.MushaMarket = (() => {
         for(const job of jobs){
           const item=element('button');item.type='button';item.dataset.lead=job.id;
           const place=window.places?.find(town=>town.slug===job.town_slug);
-          item.append(element('strong',job.requested_service||job.title),
+          item.append(element('strong',MushaPortal.serviceTitle(job)),
             element('span',[(job.work_mode==='remote'?'Remote':place?.name),(job.claimed_count??0)+'/5 claimed'].filter(Boolean).join(' · ')));
           item.onclick=()=>selectLead(job.id,true);
           leadIndex.append(item);
@@ -144,21 +296,32 @@ window.MushaMarket = (() => {
       }else if(jobs.length){selectLead(entries.has(selectedLead)?selectedLead:jobs[0].id);}
     }
 
-    function createCard(job,prior,claimed) {
+    function createCard(job,prior,claimed,preview) {
       const card=element('article');card.className='tools-request';
       card.id='job-'+job.id;
-      const area=window.places?.find(p=>p.slug===job.town_slug);
-      const locationLabel=job.work_mode==='remote'?'Remote':area?.name||'On-site';
-      const title=element('h3',job.requested_service||job.title);
-      const posted=new Date(job.created_at);
-      const date=Number.isNaN(posted.valueOf())?null:element('time',new Intl.DateTimeFormat('en-ZW',{
-        day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Africa/Harare'
-      }).format(posted)+' CAT');
-      if(date)date.dateTime=posted.toISOString();
-      const summary=element('p',[locationLabel,job.urgency,job.budget_usd!=null?'US$'+job.budget_usd:null,
-        jobsView?(job.status==='completed'?'Completed':'Assigned'):null].filter(Boolean).join(' · '));
-      card.append(title,summary);
-      if(date)card.append(date);
+      const service=MushaPortal.serviceTitle(job);
+      const head=element('div');head.className='lead-card-heading';
+      head.append(element('h3',service));
+      const age=leadAge(job.created_at);
+      if(age){
+        const time=element('time',age);time.dateTime=new Date(job.created_at).toISOString();head.append(time);
+      }
+      card.append(head);
+      const badges=element('div');badges.className='lead-badges';
+      if(job.urgency==='Today')badges.append(element('span','Needed today'));
+      if(preview.repeat_customer)badges.append(element('span','Returning customer'));
+      if(badges.childElementCount)card.append(badges);
+      if(preview.first_name)card.append(element('p',preview.first_name+' is looking for help with this job.'));
+      const meta=element('dl');meta.className='lead-meta';
+      for(const [label,value] of [
+        ['Category',window.services?.find(item=>item.slug===job.service_slug)?.category||job.title],['Urgency',job.urgency],
+        ['Budget',job.budget_usd!=null?'US$'+job.budget_usd:'—'],
+        ...(jobsView?[['Status',job.status==='completed'?'Completed':'Assigned']]:[])
+      ]) if(value)meta.append(element('dt',label),element('dd',value));
+      for(const term of Array.from(meta.querySelectorAll('dt'))){
+        const pair=element('div'),value=term.nextElementSibling;term.before(pair);pair.append(term,value);
+      }
+      card.append(leadSummary(job,preview),meta);
       if(!jobsView){
         const capacity=element('p');capacity.className='lead-capacity';card.append(capacity);
       }
@@ -168,71 +331,116 @@ window.MushaMarket = (() => {
         open.className='feed-lead-link';card.append(open);
         return card;
       }
-      const answers=element('details');answers.className='lead-answers';
-      const answerList=element('dl');
-      for(const [question,answer] of [
-        ['What service do you need?',job.requested_service||job.title],
-        ['Where is the work?',locationLabel],
-        ...(window.MushaQuestions?.entries(job.service_slug,job.service_answers||{})||[]),
-        ['When do you need it?',job.urgency],
-        ['What is your budget?',job.budget_usd!=null?'US$'+job.budget_usd:null],
-        ['Describe the work',job.description]
-      ]){
-        if(answer)answerList.append(element('dt',question),element('dd',answer));
+      if(claimed){
+        const details=lazy(card,'Customer details and job answers',body=>claimDetails(body,db,job,pro));
+        details.dataset.claimedDetails='';
+      }else if(!jobsView){
+        const masked=element('div');masked.className='lead-locked';
+        if(Number(preview.photo_count)>0){
+          const images=element('div');images.className='lead-photo-placeholders';images.setAttribute('aria-hidden','true');
+          for(let i=0;i<Math.min(3,preview.photo_count);i++)images.append(element('span'));
+          const paths=preview.preview_paths||[];
+          if(paths.length)card.loadPhotoPreviews=async()=>{
+            delete card.loadPhotoPreviews;
+            await Promise.allSettled(paths.map(async(path,index)=>{
+              const {data,error}=await db.storage.from('market-job-previews').createSignedUrl(path,120);
+              if(error||!data?.signedUrl||!card.isConnected)return;
+              const image=element('img');image.alt='';image.src=data.signedUrl;
+              images.children[index]?.replaceChildren(image);
+            }));
+          };
+          masked.append(images,element('p',preview.photo_count+' job '+(preview.photo_count===1?'photo':'photos')+' available after claim'));
+        }
+        if(masked.childElementCount)card.append(masked);
       }
-      answers.append(element('summary','Customer answers'),answerList);
-      if(area&&job.work_mode==='local'){
-        const map=element('a','View service area on map');
-        map.href='https://www.openstreetmap.org/search?query='+encodeURIComponent(area.name+', '+area.province+', Zimbabwe');
-        map.target='_blank';map.rel='noopener noreferrer';map.className='feed-lead-link';
-        answers.append(map);
-      }
-      card.append(answers);
-      if(claimed||jobsView)professionalFeatures(card,db,job,pro).catch(()=>{});else rpc(db,'pin',job.id).then(p=>{if(p.pin_supplied)card.append(element('p','Customer supplied a private location pin'));}).catch(()=>{});
+      if(claimed||jobsView)lazy(card,'Job photos and conversation link',body=>professionalFeatures(body,db,job,pro));
 
       if(prior)card.append(element('p','Your quotation · US$'+prior.amount+' · '+prior.status));
       else if(job.status==='open'&&claimed){
         const form=element('form'),amount=field(form,'Quotation in US dollars',element('input'));
         Object.assign(amount,{type:'number',step:'.01',min:'.01',max:'9999999999'});
         const message=field(form,'What does your price include?',element('textarea'));message.minLength=5;message.maxLength=1500;
+        const clearDraft=MushaPortal.draft('quote:'+pro.owner_id+':'+pro.id+':'+job.id,{amount,message});
         submit(form,'Send quotation',async()=>{
           const result=await db.from('quotes').insert({job_id:job.id,professional_id:pro.id,amount:Number(amount.value),message:message.value.trim()});
           if(result.error)throw result.error;
-          form.replaceWith(element('p','Quotation submitted · US$'+amount.value));return 'Sent';
+          clearDraft();
+          form.replaceWith(element('p','Quotation submitted · US$'+amount.value));
+          await refreshJobs();
+          return 'Sent';
         });card.append(form);
       }
-      if(job.status==='open'&&!claimed&&!prior){
-        const claim=element('button','Claim lead free');claim.type='button';claim.className='lead-claim';
+      if(job.status==='open'&&!claimed&&!prior&&preview.claim_cost!=null){
+        const claimLabel=preview.claim_cost>0?'Review claim · '+preview.claim_cost+' credits':'Claim lead free';
+        const claim=element('button',claimLabel);claim.dataset.claimLabel=claimLabel;claim.type='button';claim.className='lead-claim';
         const notice=element('p');notice.setAttribute('role','status');
-        claim.onclick=async()=>{
+        const accept=async()=>{
           claim.disabled=true;
           try{
-            const {error}=await db.rpc('claim_market_lead',{lead:job.id,business:pro.id});
+            const {error}=await db.rpc('market_claim_at_price',{lead:job.id,business:pro.id,expected_credits:preview.claim_cost});
             if(error)throw error;
+            activeFilter='claimed';
             await refreshJobs();
+            selectLead(job.id,true);
           }catch(error){
             notice.textContent=error.message||'Could not claim this lead. Please try again.';
             await refreshJobs();
           }finally{if(claim.isConnected)claim.disabled=card.dataset.full==='true';}
         };
-        card.append(claim,notice);
+        if(preview.claim_cost>0){
+          const confirm=element('div');confirm.className='lead-price-confirm';confirm.hidden=true;
+          const apply=element('button','Confirm claim');apply.type='button';apply.className='portal-primary';
+          const cancel=element('button','Cancel');cancel.type='button';cancel.className='portal-outline';
+          const balance=element('p');balance.setAttribute('role','status');
+          claim.onclick=async()=>{
+            confirm.hidden=false;claim.hidden=true;apply.focus();balance.textContent='Checking wallet…';
+            try {
+              const {data,error}=await MushaWorkspace.withTimeout(db.from('credit_wallets').select('balance').eq('professional_id',pro.id).maybeSingle());
+              if(error||data?.balance==null)throw error||new Error('Balance unavailable');
+              const left=data.balance-preview.claim_cost;
+              balance.textContent=left>=0?'Wallet: '+data.balance+' credits now, '+left+' after this claim.':'Your wallet has '+data.balance+' credits. This claim requires '+preview.claim_cost+'.';
+            } catch { balance.textContent='Wallet balance unavailable.'; }
+          };
+          cancel.onclick=()=>{confirm.hidden=true;claim.hidden=false;claim.focus();};
+          apply.onclick=async()=>{apply.disabled=true;cancel.disabled=true;await accept();apply.disabled=false;cancel.disabled=false;};
+          confirm.append(element('p',preview.claim_cost+' credits will be deducted from your wallet.'),balance,apply,cancel);
+          card.closePriceConfirmation=()=>{confirm.hidden=true;claim.hidden=false;};
+          card.append(claim,confirm,notice);
+        }else{claim.onclick=accept;card.append(claim,notice);}
       }
       return card;
     }
 
     async function refreshJobs() {
+      if (!navigator.onLine) {status.textContent='Offline. Your current view is still available.';return;}
       if (updating) {refreshPending=true;return;}
       updating=true;
       try {
         const [jobResult,offerResult,claimResult] = await Promise.all([
           listJobQuery(db,pro,view),
-          overview?{data:[]}:db.from('quotes').select('job_id,status,amount').eq('professional_id',pro.id),
-          view==='leads'?db.from('lead_claims').select('job_id').eq('professional_id',pro.id):{data:[]}
+          overview?{data:[]}:db.from('quotes').select('job_id,status,amount').eq('professional_id',pro.id).order('created_at',{ascending:false}).limit(50),
+          !overview?db.from('lead_claims').select('job_id').eq('professional_id',pro.id).order('claimed_at',{ascending:false}).limit(50):{data:[]}
         ]);
         if (jobResult.error || offerResult.error || claimResult.error) throw jobResult.error || offerResult.error || claimResult.error;
-        const jobs=jobResult.data, offers=new Map(offerResult.data.map(q=>[q.job_id,q]));
-        const ids=new Set(jobs.map(job=>job.id));
+        let jobs=jobResult.data;
+        const offers=new Map(offerResult.data.map(q=>[q.job_id,q]));
         const claims=new Set(claimResult.data.map(row=>row.job_id));
+        const ids=new Set(jobs.map(job=>job.id));
+        if(view==='leads'){
+          const missing=[...new Set([...claims,...offers.keys()])].filter(id=>!ids.has(id)).slice(0,50);
+          if(missing.length){
+            const history=await db.from('jobs').select(jobFields).in('id',missing).order('created_at',{ascending:false});
+            if(history.error)throw history.error;
+            jobs=[...jobs,...history.data].sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at));
+            history.data.forEach(job=>ids.add(job.id));
+          }
+        }
+        const previews=jobs.length?await db.rpc('market_lead_previews',{business:pro.id,targets:jobs.map(job=>job.id)}):{data:[]};
+        if(previews.error)throw previews.error;
+        const byId=new Map(previews.data.map(row=>[row.id,row]));
+        jobs=jobs.filter(job=>byId.has(job.id));
+        ids.clear();
+        jobs.forEach(job=>ids.add(job.id));
         for (const [id,entry] of entries) {
           if (!ids.has(id)) {entry.card.remove();entries.delete(id);}
         }
@@ -240,39 +448,50 @@ window.MushaMarket = (() => {
           const prior=offers.get(job.id);
           const {claimed_count,...details}=job;
           const claimed=claims.has(job.id);
-          const state=JSON.stringify([details,prior,claimed]);
+          const preview=byId.get(job.id);
+          const state=JSON.stringify([details,prior,claimed,preview]);
           let entry=entries.get(job.id);
           if (entry?.state!==state) {
-            const card=createCard(job,prior,claimed);
+            const card=createCard(job,prior,claimed,preview);
             if (entry) {
-              if(entry.card.querySelector('details')?.open)card.querySelector('details').open=true;
+              if(entry.card.querySelector('[data-claimed-details]')?.open){
+                const panel=card.querySelector('[data-claimed-details]');if(panel)panel.open=true;
+              }
               entry.card.replaceWith(card);
             }
-            entry={state,card};entries.set(job.id,entry);
+            entry={state,card,claimed,quoted:!!prior};entries.set(job.id,entry);
           }
           const capacity=entry.card.querySelector('.lead-capacity');
           if(capacity){
             const count=claimed_count??0;
-            const meter=count+'/5 claimed'+(count>=5?' · Lead full':'');
+            const meter=count>=5?'5/5 claimed · Lead full':(5-count)+' of 5 slots available';
             if(capacity.dataset.count!==String(count)){capacity.dataset.count=String(count);capacity.replaceChildren(element('span',meter));const slots=element('span');slots.className='market-slots';for(let i=0;i<5;i++){const bar=element('i');if(i<count)bar.className='filled';slots.append(bar);}capacity.append(slots);}
             const full=count>=5;
             const button=entry.card.querySelector('.lead-claim');
             if(button){
               if(entry.card.dataset.full!==String(full))button.disabled=full;
-              button.textContent=full?'Lead full':'Claim lead free';
+              button.textContent=full?'Lead full':button.dataset.claimLabel;
+              if(full)entry.card.closePriceConfirmation?.();
             }
             entry.card.dataset.full=String(full);
           }
+          const time=entry.card.querySelector('time');
+          if(time)time.textContent=leadAge(job.created_at);
           if (results.children[index]!==entry.card) results.insertBefore(entry.card,results.children[index]||null);
         });
         const countText=jobsView?jobs.length+(jobs.length===1?' job':' jobs')
           :jobs.length+(overview?' latest':'')+(jobs.length===1?' matching request':' matching requests');
-        const empty=jobsView?'No assigned or completed jobs yet.':'No matching leads from other customers yet. Requests submitted using your own account are excluded. Check your services and coverage, or test with a separate customer account.';
+        const empty=jobsView?'No assigned or completed jobs yet.':'No matching leads yet. Review your services and coverage to receive relevant requests.';
         const message=(jobs.length?countText:empty)+' · '+(connected?'Live updates':'Auto-refresh on');
-        if(view==='leads')updateLeadIndex(jobs);
+        rendered=jobs;
+        if(view==='leads' && !focusedJob && location.hash.startsWith('#job-')) {
+          const entry=entries.get(location.hash.slice(5));
+          if(entry) activeFilter=entry.claimed?'claimed':'all';
+        }
+        renderFilter();
         if (status.textContent!==message) status.textContent=message;
       } catch {
-        status.textContent='Requests could not be refreshed. Use Refresh requests to retry.';
+        status.textContent='Could not refresh. Use Refresh to try again.';
       } finally {
         updating=false;
         if (refreshPending) {refreshPending=false;refreshJobs();}
@@ -283,6 +502,8 @@ window.MushaMarket = (() => {
     const refreshVisible=()=>{if(!document.hidden)refreshJobs();};
     document.addEventListener('visibilitychange',refreshVisible);
     window.addEventListener('pageshow',refreshVisible);
+    window.addEventListener('online',refreshVisible);
+    window.addEventListener('offline',refreshVisible);
     const poll=setInterval(refreshVisible,20000);
     const channel=db.channel('musha-pro-lead-notices-'+view).on('postgres_changes',{
       event:'INSERT',schema:'public',table:'notifications',filter:'recipient_id=eq.'+pro.owner_id
@@ -297,14 +518,17 @@ window.MushaMarket = (() => {
       root.removeEventListener('preferences-changed',refreshJobs);
       document.removeEventListener('visibilitychange',refreshVisible);
       window.removeEventListener('pageshow',refreshVisible);
+      window.removeEventListener('online',refreshVisible);
+      window.removeEventListener('offline',refreshVisible);
       db.removeChannel(channel);
       window.removeEventListener('pagehide',stopLiveUpdates);
     }
     window.addEventListener('pagehide',stopLiveUpdates);
     await refreshJobs();
   }
+  const jobFields='id,title,service_slug,requested_service,status,work_mode,town_slug,budget_usd,urgency,created_at,claimed_count';
   function listJobQuery(db,pro,view){
-    let query=db.from('jobs').select('id,title,service_slug,service_answers,requested_service,description,status,work_mode,town_slug,budget_usd,urgency,created_at,claimed_count')
+    let query=db.from('jobs').select(jobFields)
       .neq('customer_id',pro.owner_id);
     query=view==='jobs'?query.in('status',['assigned','completed']).eq('assigned_professional_id',pro.id):query.in('status',['open']);
     return query.order('created_at',{ascending:false}).limit(view==='overview'?3:50);
@@ -312,61 +536,136 @@ window.MushaMarket = (() => {
   async function rpc(db,action,job=null,business=null,payload={}){const r=await db.rpc('market_workspace',{action,job,business,payload});if(r.error)throw r.error;return r.data;}
   function task(root,label,fn){const b=element('button',label),status=element('p');b.type='button';status.setAttribute('role','status');b.onclick=async()=>{b.disabled=true;try{await fn();status.textContent='Saved.';}catch(e){status.textContent=e.message||'Please retry.'; }finally{b.disabled=false;}};root.append(b,status);return b;}
   async function photoPanel(root,db,target,kind,owner){
-    const bucket=kind==='job'?'market-job-photos':'market-portfolios',table=kind==='job'?'job_attachments':'market_portfolio_photos',key=kind==='job'?'job_id':'professional_id';
-    const gallery=element('div');gallery.className='market-gallery';root.append(gallery);
-    async function load(){const r=await db.from(table).select('id,storage_path').eq(key,target).limit(30);if(r.error)throw r.error;gallery.replaceChildren();for(const photo of r.data){const url=await db.storage.from(bucket).createSignedUrl(photo.storage_path,600);if(url.error)continue;const box=element('div'),img=element('img');img.src=url.data.signedUrl;img.alt=kind==='job'?'Customer job photo':'Previous work photo';img.loading='lazy';box.append(img);if(owner)task(box,'Remove',async()=>{const deleted=await db.from(table).delete().eq('id',photo.id);if(deleted.error)throw deleted.error;await db.storage.from(bucket).remove([photo.storage_path]);await load();});gallery.append(box);}if(!r.data.length)gallery.append(element('p','No photos yet.'));}
-    if(owner){const input=element('input');input.type='file';input.accept='image/jpeg,image/png,image/webp';input.multiple=true;input.setAttribute('aria-label','Choose photos');root.append(input);task(root,'Upload photos',async()=>{const files=[...input.files];if(!files.length||files.length>5)throw Error('Select 1–5 photos.');for(const f of files){if(f.size>5242880||!['image/jpeg','image/png','image/webp'].includes(f.type))throw Error('Use JPG, PNG or WebP, up to 5 MB each.');}for(const f of files){const path=owner+'/'+target+'/'+crypto.randomUUID();const upload=await db.storage.from(bucket).upload(path,f,{contentType:f.type});if(upload.error)throw upload.error;const row={[key]:target,storage_path:path};if(kind==='job')row.uploaded_by=owner;const saved=await db.from(table).insert(row);if(saved.error){await db.storage.from(bucket).remove([path]);throw saved.error;}}input.value='';await load();});}
+    const isJob=kind==='job';
+    const bucket=isJob?'market-job-photos':'market-portfolios';
+    const table=isJob?'job_attachments':'market_portfolio_photos';
+    const key=isJob?'job_id':'professional_id';
+    const gallery=element('div');gallery.className='market-gallery';
+    root.append(gallery);
+    async function load(){
+      const result=await db.from(table).select('id,storage_path').eq(key,target).limit(30);
+      if(result.error)throw result.error;
+      gallery.replaceChildren();
+      if(!result.data.length){gallery.append(element('p','No photos yet.'));return;}
+      const pictures=await Promise.all(result.data.map(async photo=>{
+        const url=await db.storage.from(bucket).createSignedUrl(photo.storage_path,300);
+        if(url.error)return null;
+        const box=element('div'),img=element('img');
+        img.src=url.data.signedUrl;img.alt=isJob?'Customer job photo':'Previous work photo';
+        img.loading='lazy';box.append(img);
+        if(owner)task(box,'Remove photo',async()=>{
+          if(isJob)await db.storage.from('market-job-previews').remove([photo.storage_path]);
+          const deleted=await db.from(table).delete().eq('id',photo.id);
+          if(deleted.error)throw deleted.error;
+          const removed=await db.storage.from(bucket).remove([photo.storage_path]);
+          await load();
+          if(removed.error)throw removed.error;
+        });
+        return box;
+      }));
+      gallery.append(...pictures.filter(Boolean));
+      if(!gallery.childElementCount)gallery.append(element('p','Photos could not be loaded.'));
+    }
+    if(owner){
+      const notice=element('p');notice.setAttribute('role','status');
+      const picker=MushaRequestPhotos.picker({onChange:()=>{notice.textContent='';},
+        onError:message=>{notice.textContent=message;}});
+      const hint=element('p',isJob
+        ?'Choose up to five job photos. Matching professionals see blurred previews until they claim.'
+        :'Choose up to five photos of your previous work.');
+      root.append(hint,picker.root,notice);
+      const upload=task(root,'Upload selected photos',async()=>{
+        const files=picker.files();
+        MushaRequestPhotos.validate(files);
+        if(!files.length)throw Error('Choose at least one photo.');
+        if(isJob)await MushaRequestPhotos.upload(db,owner,target,files);
+        else for(const file of files){
+          const path=owner+'/'+target+'/'+crypto.randomUUID();
+          const uploaded=await db.storage.from(bucket).upload(path,file,{contentType:file.type});
+          if(uploaded.error)throw uploaded.error;
+          const saved=await db.from(table).insert({[key]:target,storage_path:path});
+          if(saved.error){await db.storage.from(bucket).remove([path]);throw saved.error;}
+        }
+        picker.clear();
+        await load();
+      });
+      upload.className='portal-primary';
+    }
     await load();
   }
-  function lazy(root,title,fn){const d=element('details');d.className='market-feature';d.append(element('summary',title));let loaded=false;d.addEventListener('toggle',async()=>{if(!d.open||loaded)return;loaded=true;const body=element('div');d.append(body);try{await fn(body);}catch(e){body.textContent=e.message||'Unable to load. Close and retry.';loaded=false;d.addEventListener('toggle',()=>{if(!d.open)body.remove();},{once:true});}});root.append(d);return d;}
-  async function threadPanel(root,db,t,uid){
-    const messages=element('div');messages.className='market-messages';root.append(messages);
-    const form=element('form'),input=field(form,'Message',element('textarea'));input.maxLength=5000;input.rows=2;
-    async function refresh(){if(!root.isConnected)return;const r=await db.from('messages').select('body,sender_id,created_at').eq('conversation_id',t.id).order('created_at',{ascending:false}).limit(100);if(r.error)throw r.error;messages.replaceChildren();for(const m of r.data.reverse()){const bubble=element('p',(m.sender_id===uid?'You: ':'Other participant: ')+m.body);bubble.className=m.sender_id===uid?'mine':'theirs';messages.append(bubble);}}
-    submit(form,'Send message',async()=>{const r=await db.from('messages').insert({conversation_id:t.id,sender_id:uid,body:input.value.trim()});if(r.error)throw r.error;input.value='';await refresh();return 'Sent';});root.append(form);task(root,'Refresh messages',refresh);await refresh();
-    const timer=setInterval(()=>{if(!root.isConnected){clearInterval(timer);return;}if(!document.hidden)refresh().catch(()=>{});},10000);
+  function lazy(root,title,load){
+    const details=element('details');details.className='market-feature';
+    const body=element('div');
+    details.append(element('summary',title),body);
+    let loaded=false, loading=false;
+    details.addEventListener('toggle',async()=>{
+      if(!details.open||loaded||loading)return;
+      loading=true;
+      const skeleton=MushaWorkspace.loadingRow(body);
+      const content=element('div');body.append(content);
+      try { await load(content);loaded=true; }
+      catch { content.remove();body.textContent='Could not load. Close and reopen to retry.'; }
+      finally { skeleton.remove();loading=false; }
+    });
+    details.addEventListener('toggle',()=>{if(!details.open&&!loaded&&!loading)body.replaceChildren();});
+    root.append(details);
+    return details;
+  }
+  function inboxLink(root,text,role,thread){
+    const link=element('a',text);link.className='portal-link';
+    link.href='/dashboard/'+role+'/messages/#thread-'+thread.id;root.append(link);
   }
   function ratingPanel(root,db,t,kind){const form=element('form');const label=kind==='response'?'Rate communication / response':'Rate completed workmanship';const stars=field(form,label,select([1,2,3,4,5].map(n=>[String(n),n+' / 5'])));const comment=field(form,'Optional feedback',element('textarea'));comment.required=false;comment.maxLength=1000;submit(form,'Submit rating',async()=>{await rpc(db,'rate',t.job_id,t.professional_id,{kind,rating:Number(stars.value),comment:comment.value});form.replaceWith(element('p','Thank you for your rating.'));return 'Saved';});root.append(form);}
   async function customerFeatures(root,db,job,uid){
     lazy(root,'Matching professionals / special requests',async body=>{const people=await rpc(db,'directory',job.id);if(!people.length)body.append(element('p','No matching approved professionals yet.'));for(const p of people){const c=element('article');c.className='market-feature';c.append(element('h3',p.business_name),element('p',[p.city,p.services?.join(', ')].filter(Boolean).join(' · ')),element('p',p.about||''),element('p',p.rating==null?'No workmanship ratings yet':'Workmanship: '+p.rating+'/5 ('+p.review_count+' reviews)'),element('p',p.response_rating==null?'No response ratings yet':'Response: '+p.response_rating+'/5'));lazy(c,'View previous work',x=>photoPanel(x,db,p.id,'portfolio',null));if(job.status==='open'&&!p.requested)task(c,'Send special request',async()=>{await rpc(db,'special',job.id,p.id);c.append(element('p','Special request sent.'));});else if(p.requested)c.append(element('p','Special request sent'));body.append(c);}});
     lazy(root,'Add job photos (optional)',body=>photoPanel(body,db,job.id,'job',uid));
-    const threads=await rpc(db,'threads',job.id);for(const t of threads){const d=lazy(root,'Message '+t.business_name,body=>threadPanel(body,db,t,uid));if(t.claimed_at&&Date.now()-Date.parse(t.claimed_at)>=14400000&&!t.response_rated)ratingPanel(root,db,t,'response');if(t.status==='completed'&&t.assigned_professional_id===t.professional_id&&!t.work_rated)ratingPanel(root,db,t,'workmanship');}
+    const threads=await rpc(db,'threads',job.id);for(const t of threads){inboxLink(root,'Message '+t.business_name,'customer',t);if(t.claimed_at&&Date.now()-Date.parse(t.claimed_at)>=14400000&&!t.response_rated)ratingPanel(root,db,t,'response');if(t.status==='completed'&&t.assigned_professional_id===t.professional_id&&!t.work_rated)ratingPanel(root,db,t,'workmanship');}
   }
   async function professionalFeatures(root,db,job,pro){
-    const pin=await rpc(db,'pin',job.id);root.append(element('p',pin.pin_supplied?'Customer supplied a private location pin':'Approximate service area only'));
-    const threads=await rpc(db,'threads',job.id);const t=threads.find(t=>t.professional_id===pro.id);if(t){lazy(root,'Message customer',body=>threadPanel(body,db,t,pro.owner_id));lazy(root,'Customer job photos',body=>photoPanel(body,db,job.id,'job',null));}
+    lazy(root,'Customer job photos',body=>photoPanel(body,db,job.id,'job',null));
+    const threads=await rpc(db,'threads',job.id);
+    const t=threads.find(t=>t.professional_id===pro.id);
+    if(t)inboxLink(root,'Open conversation','pro',t);
   }
-  async function customer(root,db,jobs) {
+  async function customer(root,db,jobs,uid) {
     if(!jobs.length)return;
-    const uid=(await db.auth.getUser()).data.user?.id;if(!uid)return;await rpc(db,'reminders').catch(()=>{});
+    rpc(db,'reminders').catch(()=>{});
     const result=await db.from('quotes').select('id,job_id,amount,message,status,professionals(business_name)').in('job_id',jobs.map(j=>j.id)).order('created_at');
     if(result.error){root.append(element('p','Quotations could not be loaded. Refresh to retry.'));return;}
     for(const job of jobs){
       const offers=result.data.filter(q=>q.job_id===job.id);
       const row=root.querySelector('[data-job="'+job.id+'"]');
       if(!row)continue;
-      const details=element('details'),summary=element('summary',offers.length+' quotation'+(offers.length===1?'':'s'));details.append(summary);
-      if(!offers.length)details.append(element('p','Matching professionals can send a quotation here.'));
+      const body=row.querySelector('.portal-request-body');
+      const quotePanel=element('details');quotePanel.className='market-feature';
+      quotePanel.open=location.hash==='#'+row.id;
+      quotePanel.append(element('summary',offers.length ? 'Compare '+offers.length+' quotation'+(offers.length===1?'':'s') : 'Quotations'));
+      if(!offers.length)quotePanel.append(element('p','Matching professionals can send a quotation here.'));
+      const grid=element('div');grid.className='portal-quote-grid';
       for(const q of offers){
-        const card=element('div');card.append(element('strong',(q.professionals?.business_name||'Professional')+' · US$'+q.amount),element('p',q.message));
+        const card=element('article');
+        card.append(element('h4',q.professionals?.business_name||'Professional'),element('strong','US$'+q.amount),element('p',q.message));
         if(job.status==='open' && q.status==='submitted'){
           const form=element('form');submit(form,'Select this professional',async()=>{
             const {error}=await db.rpc('select_market_quote',{chosen:q.id});if(error)throw error;
+            location.hash=row.id;
             location.reload();return 'Professional selected.';
           });card.append(form);
         }else card.append(element('p',q.status));
-        details.append(card);
+        grid.append(card);
       }
+      if(offers.length)quotePanel.append(grid);
       if(job.status==='assigned'){
         const form=element('form');
         submit(form,'Mark work complete',async()=>{
           const {error}=await db.rpc('complete_market_job',{request_id:job.id});if(error)throw error;
+          location.hash=row.id;
           location.reload();return 'Job completed.';
-        });details.append(form);
+        });quotePanel.append(form);
       }
-      row.after(details);
-      await customerFeatures(details,db,job,uid).catch(e=>details.append(element('p',e.message||'Additional features unavailable.')));
+      body.prepend(quotePanel);
+      lazy(body,'Professionals and reviews',target=>customerFeatures(target,db,job,uid));
     }
   }
-  return {professional,businessFeed,customer,photoPanel,rpc};
+  return {professional,businessFeed,customer,photoPanel,rpc,lazy,leadAge,notificationPreviews,leadNotification};
 })();

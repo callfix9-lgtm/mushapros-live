@@ -1,20 +1,17 @@
-
-let marketActivityTimer;
-function startMarketActivity(client){if(marketActivityTimer)return;const ping=()=>{if(!document.hidden&&navigator.onLine)client.rpc('market_heartbeat').then(()=>{},()=>{});};ping();marketActivityTimer=setInterval(ping,60000);document.addEventListener('visibilitychange',ping);window.addEventListener('online',ping);client.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'){clearInterval(marketActivityTimer);marketActivityTimer=null;document.removeEventListener('visibilitychange',ping);window.removeEventListener('online',ping);}});}
-(()=>{'use strict';if(document.body.dataset.redirecting)return;const url='https://yezxymvgvxcvmmerizww.supabase.co',key='sb_publishable_11CD3pYf352MwkM5nxhCTw_Cp9kw10V';const view=document.body.dataset.view,overview=view==='overview';const db=window.supabase?.createClient(url,key,{auth:{detectSessionInUrl:true,autoRefreshToken:true,persistSession:true}});const root=document.getElementById('businessApp');const E=(tag,cls,txt)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(txt!==undefined)x.textContent=String(txt);return x};const add=(parent,...children)=>{parent.append(...children);return parent};const link=(text,href,cls='business-action')=>{const a=E('a',cls,text);a.href=href;return a};const state=(text,error=false)=>{const el=document.getElementById('businessNotice');if(el){el.textContent=text;el.classList.toggle('error',error)}};const icon=(s)=>E('span','business-stat-icon',s);const panel=(title,subtitle)=>{const p=E('section','business-panel');const h=E('div','business-panel-head'),left=E('div');add(left,E('h2',null,title),E('p','business-panel-sub',subtitle));add(h,left);add(p,h);return p};const stat=(label,value,detail,symbol)=>{const p=E('article','business-stat');const top=E('div','business-stat-top');add(top,E('span',null,label),icon(symbol));add(p,top,E('strong',value.length>13?'status-value':null,value),E('small',null,detail));return p};const authRedirect=()=>MushaWorkspace.signIn('pro');if(!db){MushaWorkspace.failure(root,'Authentication is temporarily unavailable.');return}async function render(){const {data:{user},error}=await db.auth.getUser();if(error||!user){if(!user&&(!error||error.name==='AuthSessionMissingError'||error.status===401)){authRedirect();return}throw error}startMarketActivity(db);if(!user.email_confirmed_at){MushaWorkspace.failure(root,'Please verify your email to open your business dashboard.',false);return}if(user.user_metadata?.account_type==='customer'){location.replace('/dashboard/customer/');return}
+(()=>{'use strict';if(document.body.dataset.redirecting)return;const view=document.body.dataset.view,overview=view==='overview';const db=MushaWorkspace.client();const root=document.getElementById('businessApp');const E=(tag,cls,txt)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(txt!==undefined)x.textContent=String(txt);return x};const add=(parent,...children)=>{parent.append(...children);return parent};const link=(text,href,cls='business-action')=>{const a=E('a',cls,text);a.href=href;return a};const state=(text,error=false)=>{const el=document.getElementById('businessNotice');if(el){el.textContent=text;el.classList.toggle('error',error)}};const icon=(s)=>E('span','business-stat-icon',s);const panel=(title,subtitle)=>{const p=E('section','business-panel');const h=E('div','business-panel-head'),left=E('div');add(left,E('h2',null,title),E('p','business-panel-sub',subtitle));add(h,left);add(p,h);return p};const stat=(label,value,detail,symbol)=>{const p=E('article','business-stat');const top=E('div','business-stat-top');add(top,E('span',null,label),icon(symbol));add(p,top,E('strong',value.length>13?'status-value':null,value),E('small',null,detail));return p};const authRedirect=()=>MushaWorkspace.signIn('pro');if(!db){MushaWorkspace.failure(root,'Authentication is temporarily unavailable.');return}async function render(){const {data:{user},error}=await db.auth.getUser();if(error||!user){if(!user&&(!error||error.name==='AuthSessionMissingError'||error.status===401)){authRedirect();return}throw error}if(!user.email_confirmed_at){MushaWorkspace.failure(root,'Please verify your email to open your business dashboard.',false);return}if(user.user_metadata?.account_type==='customer'){location.replace('/dashboard/customer/');return}
 const [profileResult,proResult,notificationResult]=await Promise.all([
   overview?db.from('profiles').select('full_name').eq('id',user.id).maybeSingle():{},
   db.from('professionals').select('id,business_name,status,created_at').eq('owner_id',user.id).order('created_at',{ascending:false}).limit(20),
-  view!=='profile'?db.from('notifications').select('title,body,created_at').eq('recipient_id',user.id).order('created_at',{ascending:false}).limit(8):{}
+  overview?db.from('notifications').select(MushaPortal.notificationFields).eq('recipient_id',user.id).order('created_at',{ascending:false}).limit(overview?1:30):{}
 ]);
 const {data:profile}=profileResult;
 const {data:pros,error:proError}=proResult;
-const {data:notifications,error:noticeError}=notificationResult;
+const {data:notifications}=notificationResult;
 const current=pros?.find(item=>item.status==='approved')||pros?.[0];
-const logoUrl=await MushaWorkspace.businessLogo(db,user,current);
+const logoUrl=await MushaWorkspace.businessLogo(db,user,current).catch(()=>null);
 const wallet=overview&&current?await db.from('credit_wallets').select('balance').eq('professional_id',current.id).maybeSingle():null;
 let draft={};try{draft=MushaProDraft.forAccount(user.id)}catch{}const hasProfile=!!pros?.length,hasDraft=!!draft.business_name;const name=(profile?.full_name||'').trim().split(' ')[0];
-const shell=E('div','business-shell business-shell--header');
+
 const main=E('main','business-main');
 const hero=E('section','business-hero');hero.id='overview';const copy=E('div');add(copy,E('h1',null,'Welcome'+(name?', '+name:'')+'.'),E('p',null,'See requests matched to your business.'));hero.append(copy);if(current?.status!=='approved')hero.append(link(hasProfile?'View business profile':hasDraft?'Continue setup':'Set up your business',hasProfile?'/dashboard/pro/profile/':'/pro/'));if(overview)main.append(hero);
 const notice=E('div','business-notice');notice.id='businessNotice';main.append(notice);if(proError)state('Business profiles could not be loaded: '+proError.message,true);
@@ -44,7 +41,7 @@ if(!overview){
 }
 if(view==='profile'){
 
-const business=panel('Business profile','Your public professional identity and registration progress');business.id='profile';
+const business=panel('Registered businesses','Check approval status and manage your listing.');business.id='profile';
 if(!hasProfile){const empty=E('div','business-empty');add(empty,E('div','business-empty-icon','▣'),E('h3',null,hasDraft?'Your profile is almost ready':'Create your business profile'),E('p',null,hasDraft?'We found saved registration details on this browser. Review them before submitting your business for approval.':'Tell customers about your business, the professions you offer and the areas you serve.'));empty.append(link(hasDraft?'Review saved details':'Start business setup','/pro/'));business.append(empty);
 if(hasDraft){const submit=E('button','business-action secondary','Submit saved business for review');submit.onclick=async()=>{if(!draft.business_name){state('Complete the business name before submitting.',true);return}submit.disabled=true;state('Submitting your business profile…');try{
   const retryKey='mp-business-application:'+user.id;
@@ -59,7 +56,7 @@ state('Your business profile was submitted for review.');render()};business.appe
 if(current){
 const preferences=panel('Services and coverage','Your registered trades automatically determine which customer requests you receive. Add more services or locations whenever your business expands.');
 const app=await db.from('business_applications').select('services,city,coverage,work_mode').eq('professional_id',current.id).maybeSingle();
-if(app.data){preferences.append(E('p',null,'Registered professions: '+app.data.services.join(', ')),E('p',null,app.data.city+' · '+app.data.coverage+' · '+app.data.work_mode));}
+if(app.data){preferences.append(E('p',null,'Registered professions: '+(app.data.services||[]).join(', ')),E('p',null,[app.data.city,app.data.coverage,app.data.work_mode].filter(Boolean).join(' · ')));}
 preferences.append(link('Manage services and coverage','/dashboard/pro/tools/requests/#matching-preferences'));left.append(preferences);
 const previewPanel=panel('Company logo','Upload your company logo. It is saved to your account and displayed in your dashboard on every device. JPG, PNG or WebP, maximum 5 MB.');
 const upload=E('input');upload.type='file';upload.accept='image/jpeg,image/png,image/webp';upload.hidden=true;
@@ -74,7 +71,46 @@ const portfolio=panel('Previous work portfolio','Upload photos you have permissi
 }
 }
 if(view==='notifications'){
-const updates=panel('Latest updates','Recent account and marketplace notifications');updates.id='notifications';if(noticeError)updates.append(E('p','business-panel-sub','Notifications are temporarily unavailable.'));else if(!notifications?.length){const empty=E('div','business-empty');add(empty,E('h3',null,'You’re all caught up'),E('p',null,'New updates about your account will appear here.'));updates.append(empty)}else for(const n of notifications){const item=E('div','business-profile-row'),body=E('div');add(body,E('strong',null,n.title||'Notification'),E('small',null,n.body||''));item.append(body);updates.append(item)}left.append(updates);
+  const updates=panel('Recent updates','');
+  const entries=E('div');
+  updates.append(entries);
+  let request=0;
+  async function refreshNotices(){
+    const index=++request;
+    try{
+      const result=await MushaWorkspace.withTimeout(db.from('notifications')
+        .select(MushaPortal.notificationFields+',lead_id').eq('recipient_id',user.id)
+        .order('created_at',{ascending:false}).limit(30));
+      if(result.error)throw result.error;
+      const previews=await MushaMarket.notificationPreviews(db,current,result.data).catch(()=>new Map());
+      if(index!==request)return;
+      entries.replaceChildren();
+      MushaPortal.notifications(entries,db,user,result.data,row=>{
+        const summary=previews.get(row.lead_id);
+        return summary&&row.title==='New matching request'?MushaMarket.leadNotification(summary):null;
+      });
+    }catch{
+      if(index===request && !entries.childElementCount)MushaWorkspace.failure(entries,'Notifications could not be loaded.');
+    }
+  }
+  refreshNotices();
+  const channel=db.channel('musha-pro-notices-'+user.id).on('postgres_changes',{
+    event:'INSERT',schema:'public',table:'notifications',filter:'recipient_id=eq.'+user.id
+  },refreshNotices).subscribe(status=>{if(status==='SUBSCRIBED')refreshNotices();});
+  window.addEventListener('online',refreshNotices);
+  window.addEventListener('pagehide',event=>{
+    if(event.persisted)return;
+    window.removeEventListener('online',refreshNotices);
+    db.removeChannel(channel);
+  });
+  left.append(updates);
 }
-shell.append(MushaWorkspace.businessHeader(user,current?.business_name,logoUrl),main,MushaWorkspace.businessMobileNav());root.replaceChildren(shell);if(location.hash)document.getElementById(location.hash.slice(1))?.scrollIntoView()}
-db.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT')authRedirect()});render().catch(e=>{MushaWorkspace.failure(root,'Unable to open your business dashboard. Please try again.')})})();
+const signOut=async()=>{const {error}=await db.auth.signOut();if(error)throw error;authRedirect();};
+root.replaceChildren(MushaPortal.frame({role:'pro',main,user,name:current?.business_name,avatar:logoUrl,signOut,db}));
+if(location.hash)document.getElementById(location.hash.slice(1))?.scrollIntoView();
+}
+db.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT')authRedirect();});
+render().then(()=>{if(document.querySelector('.portal-frame'))MushaWorkspace.trackActivity(db);}).catch(()=>{
+  MushaWorkspace.failure(root,'Unable to open your business dashboard. Please try again.');
+});
+})();

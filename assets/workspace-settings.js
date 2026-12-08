@@ -42,6 +42,7 @@
       const input=node('input');
       Object.assign(input,{id:'setting-'+field.key,type:field.type,autocomplete:field.autocomplete,maxLength:field.max,value:values[field.key]||''});
       label.htmlFor=input.id;
+      const clearDraft=MushaPortal.draft('settings:'+user.id+':'+field.key,{value:input});
       const actions=node('div','','settings-actions');
       const back=node('button','Back','settings-action');
       back.type='button';back.onclick=()=>showOptions('',field.key);
@@ -59,6 +60,7 @@
           const result=await db.from('profiles').upsert({id:user.id,[field.key]:value},{onConflict:'id'});
           if(result.error)throw result.error;
           values[field.key]=value;
+          clearDraft();
           showOptions(field.label+' updated.',field.key);
         }catch{
           feedback.textContent='Your change could not be saved. Please try again.';

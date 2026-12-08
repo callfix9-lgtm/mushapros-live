@@ -1,34 +1,29 @@
-
-let marketActivityTimer;
-function startMarketActivity(client){if(marketActivityTimer)return;const ping=()=>{if(!document.hidden&&navigator.onLine)client.rpc('market_heartbeat').then(()=>{},()=>{});};ping();marketActivityTimer=setInterval(ping,60000);document.addEventListener('visibilitychange',ping);window.addEventListener('online',ping);client.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'){clearInterval(marketActivityTimer);marketActivityTimer=null;document.removeEventListener('visibilitychange',ping);window.removeEventListener('online',ping);}});}
 (()=>{'use strict';
-const root=document.getElementById('businessTools'),url='https://yezxymvgvxcvmmerizww.supabase.co',key='sb_publishable_11CD3pYf352MwkM5nxhCTw_Cp9kw10V';
+const root=document.getElementById('businessTools');
 const view=document.body.dataset.view;
 const {tools:pages,businessTools,signIn,failure}=MushaWorkspace;
 const pageUrl=id=>businessTools+id+'/';
-const db=window.supabase?.createClient(url,key,{auth:{detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}});
+const db=MushaWorkspace.client();
 const E=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=String(txt);return n};
 const add=(p,...nodes)=>{p.append(...nodes);return p};const heading=(title,sub)=>{const p=E('div');add(p,E('h2',null,title),E('p',null,sub));return p};
 const panel=(title,sub)=>{const p=E('section','tools-panel');p.append(heading(title,sub));return p};
 const field=(form,label,name,type='text',options=null)=>{const l=E('label',null,label);l.htmlFor='tool_'+name;let input;if(options){input=E('select');for(const [v,t]of options){const o=E('option',null,t);o.value=v;input.append(o)}}else input=E(type==='textarea'?'textarea':'input');input.id='tool_'+name;input.name=name;if(!options&&type!=='textarea')input.type=type;form.append(l,input);return input};
-const button=(text,fn)=>{const b=E('button',null,text);b.type='button';b.onclick=fn;return b};
-const note=(p,s)=>p.append(E('p','tools-status',s));
 function estimate({budget,urgency,complexity,size,property,ready}){const v=Math.max(0,Number(budget)||0);const base=v<50?8:v<150?10:v<400?12:v<1000?16:v<2500?24:30;const u={flexible:-10,week:0,today:25}[urgency]||0;const c={simple:-10,standard:0,complex:25}[complexity]||0;const s={single:-5,multiple:10,large:20}[size]||0;const p={residential:0,commercial:10,industrial:15}[property]||0;const r={exploring:-20,planning:0,ready:10}[ready]||0;const adjustment=Math.max(-40,Math.min(75,u+c+s+p+r));return {base,adjustment,credits:Math.max(1,Math.ceil(base*(1+adjustment/100)))}} 
-async function init(){if(!db){failure(root,'Authentication is temporarily unavailable.');return}const {data:{user},error}=await db.auth.getUser();if(error||!user){if(!user&&(!error||error.name==='AuthSessionMissingError'||error.status===401)){signIn('pro');return}throw error}startMarketActivity(db);if(!user.email_confirmed_at){failure(root,'Please verify your email to open business tools.',false);return}if(user.user_metadata?.account_type==='customer'){location.replace('/dashboard/customer/');return}
+async function init(){if(!db){failure(root,'Authentication is temporarily unavailable.');return}const {data:{user},error}=await db.auth.getUser();if(error||!user){if(!user&&(!error||error.name==='AuthSessionMissingError'||error.status===401)){signIn('pro');return}throw error}if(!user.email_confirmed_at){failure(root,'Please verify your email to open business tools.',false);return}if(user.user_metadata?.account_type==='customer'){location.replace('/dashboard/customer/');return}
 const {data:pros,error:pe}=await db.from('professionals').select('id,business_name,status').eq('owner_id',user.id).order('created_at',{ascending:false});const current=pros?.find(item=>item.status==='approved')||pros?.[0];
-const logoUrl=await MushaWorkspace.businessLogo(db,user,current);
-const shell=E('div','business-shell business-shell--header'),main=E('main','tools-main');
-const top=E('div','tools-head');top.append(E('h1',null,pages[view]));main.append(top);
-const nav=E('nav','tools-tabs');nav.setAttribute('aria-label','Business tools');
-for(const [id,label] of Object.entries(pages)){
-  const item=E('a','tools-tab'+(id===view?' active':''),label);item.href=pageUrl(id);
-  if(id===view)item.setAttribute('aria-current','page');
-  nav.append(item);
-}
-const section=E('section','tools-section');section.id=view;main.append(nav,section);
-shell.append(MushaWorkspace.businessHeader(user,current?.business_name,logoUrl),main,MushaWorkspace.businessMobileNav());root.replaceChildren(shell);
+const logoUrl=await MushaWorkspace.businessLogo(db,user,current).catch(()=>null);
+const main=E('main','tools-main');
+const head=E('div','portal-page-head');
+head.append(E('h1',null,pages[view]));
+const section=E('section','tools-section');
+section.id=view;
+main.append(head,section);
+const signOut=async()=>{const {error}=await db.auth.signOut();if(error)throw error;signIn('pro');};
+db.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT')signIn('pro');});
+root.replaceChildren(MushaPortal.frame({role:'pro',main,user,name:current?.business_name,avatar:logoUrl,signOut,db}));
+MushaWorkspace.trackActivity(db);
 if(view==='requests'){
-const requests=section;requests.append(E('p','tools-muted','Requests are automatically matched to your saved services and coverage. Quotations are free during beta.'));const requestList=E('div');requests.append(requestList);if(pe){requestList.append(E('p','tools-empty','Business profile could not be loaded. Please refresh to retry.'))}else if(!current){requestList.append(E('div','tools-empty','Complete and submit your business profile before browsing requests.'))}else{Promise.resolve().then(()=>window.MushaMarket.professional(requestList,db,{...current,owner_id:user.id})).then(()=>{if(location.hash==='#matching-preferences')document.getElementById('matching-preferences')?.scrollIntoView()}).catch(()=>requestList.append(E('p','tools-empty','Matching requests could not be loaded. Refresh to retry.')))}
+const requests=section;requests.append(E('p','tools-muted','Leads match your saved services and coverage. Open a lead to check its claim price.'));const requestList=E('div');requests.append(requestList);if(pe){requestList.append(E('p','tools-empty','Business profile could not be loaded. Please refresh to retry.'))}else if(!current){requestList.append(E('div','tools-empty','Complete and submit your business profile before browsing requests.'))}else{Promise.resolve().then(()=>window.MushaMarket.professional(requestList,db,{...current,owner_id:user.id})).then(()=>{if(location.hash==='#matching-preferences')document.getElementById('matching-preferences')?.scrollIntoView()}).catch(()=>requestList.append(E('p','tools-empty','Matching requests could not be loaded. Refresh to retry.')))}
 
 return;
 }
@@ -60,15 +55,6 @@ const security=panel('Account security','Manage the email address and password y
 const securityLink=E('a','business-action settings-link','Manage account security');securityLink.href='/account/?role=pro&view=settings';security.append(securityLink);
 const account=panel('Business profile','Manage your registered business details and approval.');
 const profileLink=E('a','business-action settings-link','View business profile');profileLink.href='/dashboard/pro/profile/';account.append(profileLink);
-const signOutStatus=E('p','tools-status');signOutStatus.setAttribute('role','status');
-const signOut=button('Sign out',async()=>{
-  signOut.disabled=true;
-  const {error}=await db.auth.signOut();
-  if(error){signOutStatus.textContent='Could not sign out. Please try again.';signOut.disabled=false;return;}
-  location.replace('/account/?role=pro&view=login');
-});
-signOut.className='business-action secondary settings-link';
-security.append(signOut,signOutStatus);
 sg.append(matching,account,security);
 }
 init().catch(()=>{

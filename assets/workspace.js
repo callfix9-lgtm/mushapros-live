@@ -2,10 +2,10 @@
   'use strict';
   const root = '/dashboard/';
   const businessTools = root + 'pro/tools/';
-  const tools = {requests:'Leads',jobs:'Jobs',credits:'Credits & pricing',estimator:'Job estimator',settings:'Business settings'};
+  const tools = {requests:'Leads',jobs:'Jobs',credits:'Credit wallet',estimator:'Job estimator',settings:'Business settings'};
   const dashboardRoutes = {
-    customer: ['', 'requests/', 'notifications/', 'settings/'],
-    pro: ['', 'profile/', 'notifications/', ...Object.keys(tools).map(name=>'tools/'+name+'/')]
+    customer: ['', 'requests/', 'messages/', 'notifications/', 'settings/'],
+    pro: ['', 'profile/', 'messages/', 'notifications/', ...Object.keys(tools).map(name=>'tools/'+name+'/')]
   };
   const legacy = {
     '/dashboard/customer/': {overview:'',requests:'requests/',notifications:'notifications/',settings:'settings/'},
@@ -61,49 +61,47 @@
     window.addEventListener('pagehide',clearTransition);
     window.addEventListener('pageshow',clearTransition);
   }
-  function businessMobileNav(){
-    const nav=document.createElement('nav');
-    nav.className='business-mobile-nav';
-    nav.setAttribute('aria-label','Business navigation');
-    for(const [label,glyph,href,section] of [
-      ['Home','⌂',root+'pro/',[root+'pro/',root+'pro/profile/']],
-      ['Leads','☷',businessTools+'requests/',[businessTools+'requests/']],
-      ['Jobs','▣',businessTools+'jobs/',[businessTools+'jobs/',businessTools+'estimator/']],
-      ['Credits','◈',businessTools+'credits/',[businessTools+'credits/']],
-      ['Settings','⚙',businessTools+'settings/',[businessTools+'settings/']]
-    ]){
-      const link=document.createElement('a');link.href=href;
-      const icon=document.createElement('span');icon.textContent=glyph;icon.setAttribute('aria-hidden','true');
-      link.append(icon,document.createTextNode(label));
-      if(section.includes(page))link.classList.add('active');
-      if(href===page)link.setAttribute('aria-current','page');
-      nav.append(link);
-    }
-    return nav;
-  }
   async function businessLogo(db,user,pro){
     if(!pro)return null;
     const {data}=await db.storage.from('business-logos').createSignedUrl(user.id+'/'+pro.id+'/logo',3600);
     return data?.signedUrl||null;
   }
-  function businessHeader(user,businessName,logoUrl){
-    const header=document.createElement('header');
-    header.className='business-header';
-    const brand=document.createElement('a');brand.className='business-header-brand';brand.href=root+'pro/';
-    const logo=document.createElement('img');logo.src='/assets/business-logo.svg';logo.alt='';logo.width=34;logo.height=34;
-    brand.append(logo,document.createTextNode('MushaPros Business'));
-    const nav=businessMobileNav();nav.className='business-desktop-nav';
-    const account=document.createElement('a');account.href=businessTools+'settings/';account.className='business-header-account';
-    account.setAttribute('aria-label','Business account settings');
-    const name=businessName||user.email||'Business account';
-    const initial=document.createElement('span');initial.className='business-header-initial';initial.textContent=Array.from(name)[0].toLocaleUpperCase();
-    const colors=['#235a88','#235e45','#864216','#62417b','#17646a'];
-    const hash=Array.from(user.id).reduce((total,character)=>(Math.imul(total,31)+character.charCodeAt(0))>>>0,0);
-    initial.style.backgroundColor=colors[hash%colors.length];
-    if(logoUrl){const image=document.createElement('img');image.src=logoUrl;image.alt='Company logo';image.style.cssText='width:100%;height:100%;object-fit:cover;border-radius:50%';image.onload=()=>initial.replaceChildren(image);}
-    const label=document.createElement('span');label.className='business-header-name';label.textContent=name;
-    account.append(initial,label);header.append(brand,nav,account);
-    return header;
+  function client() {
+    return window.supabase?.createClient('https://yezxymvgvxcvmmerizww.supabase.co',
+      'sb_publishable_11CD3pYf352MwkM5nxhCTw_Cp9kw10V',
+      {auth:{detectSessionInUrl:true,autoRefreshToken:true,persistSession:true}});
   }
-  window.MushaWorkspace={tools,businessTools,signIn,failure,businessMobileNav,businessHeader,businessLogo};
+  function withTimeout(request) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(),12000);
+    return Promise.resolve(request.abortSignal(controller.signal)).finally(() => clearTimeout(timer));
+  }
+  function loadingRow(container) {
+    const element = document.createElement('div');
+    element.className = 'portal-skeleton';
+    element.setAttribute('role','status');
+    element.textContent = 'Loading…';
+    container.append(element);
+    return element;
+  }
+  let activityStarted = false;
+  function trackActivity(db) {
+    if (activityStarted) return;
+    activityStarted = true;
+    const ping = () => {
+      if (!document.hidden && navigator.onLine) db.rpc('market_heartbeat').then(() => {}, () => {});
+    };
+    ping();
+    const timer = setInterval(ping,60000);
+    document.addEventListener('visibilitychange',ping);
+    window.addEventListener('online',ping);
+    db.auth.onAuthStateChange(event => {
+      if (event !== 'SIGNED_OUT') return;
+      activityStarted = false;
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange',ping);
+      window.removeEventListener('online',ping);
+    });
+  }
+  window.MushaWorkspace={tools,businessTools,signIn,failure,businessLogo,client,withTimeout,loadingRow,trackActivity};
 })();
