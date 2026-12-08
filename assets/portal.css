@@ -432,3 +432,12 @@ a.direct-card:hover,a.direct-card:focus-visible{border-color:#167568}
 .zw-address-result:focus-visible,.zw-address-result:hover{border-color:#167568!important}
 .zw-address-status{font-size:12px;margin:4px 0}
 .zw-address-other{min-height:44px}
+
+/* Self-hosted Zimbabwe map */
+.zw-map{border:1px solid #dbe6e0;border-radius:12px;overflow:hidden;background:#eef2ed;min-width:0;margin-top:8px}
+.zw-map-canvas{display:block;width:100%;height:auto;aspect-ratio:800/420;touch-action:none;cursor:grab}
+.zw-map-canvas:active{cursor:grabbing}
+.zw-map-controls{display:flex;flex-wrap:wrap;gap:6px;padding:8px;background:var(--portal-surface,#fff)}
+.zw-map-controls button{min-height:40px;min-width:40px}
+.zw-map-status,.zw-map-caption{font-size:11px;line-height:1.4;margin:0;padding:6px 10px;background:var(--portal-surface,#fff)}
+.zw-map-caption{display:flex;flex-wrap:wrap;justify-content:space-between;gap:5px}
