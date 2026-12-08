@@ -224,19 +224,16 @@
         clear.onclick=()=>{draft.site={address:address.value};persist();mapFrame.replaceChildren();update();
           if(Number.isFinite(town?.latitude)&&Number.isFinite(town?.longitude))renderMap(false);};
         function renderMap(exact){
-          const [lat,lon,span]=exact?[draft.site.lat,draft.site.lon,.01]:[town.latitude,town.longitude,.18];
-          const url=new URL('https://www.openstreetmap.org/export/embed.html');
-          url.searchParams.set('bbox',[lon-span,lat-span,lon+span,lat+span].join(','));
-          url.searchParams.set('layer','mapnik');
-          if(exact)url.searchParams.set('marker',lat+','+lon);
-          const frame=document.createElement('iframe');frame.title=exact?'Exact location pin':'Approximate service area';frame.loading='lazy';
-          frame.referrerPolicy='no-referrer';frame.src=url.href;
-          mapFrame.replaceChildren(frame);
+          const lat=exact?draft.site.lat:town?.latitude,lon=exact?draft.site.lon:town?.longitude;
+          if(!window.MushaLocalMap){mapFrame.textContent='Local map unavailable. You can still enter an address.';return;}
+          MushaLocalMap.mount(mapFrame,{lat,lon,span:exact?.012:.1,marker:exact,onPick:(pickedLat,pickedLon)=>{
+            draft.site={address:address.value,lat:pickedLat,lon:pickedLon,pinSource:'map'};persist();update();
+            info.textContent='Your confirmed map pin is attached.';
+          }});
         }
         map.onclick=()=>renderMap(hasPin());
         const actions=document.createElement('div');actions.className='request-location-actions';actions.append(pin,map,clear);
         field.append(label,searchStatus,suggestions,attribution,actions,info,mapFrame);update();
-        if(Number.isFinite(town?.latitude)&&Number.isFinite(town?.longitude))renderMap(false);
       }else if(name==='photos'){
         const note=document.createElement('p');
         note.textContent='Optional. Add up to five JPG, PNG or WebP photos, up to 5 MB each. Matching professionals can see blurred previews. Full photos are available after a claim.';
