@@ -46,7 +46,7 @@
   const tools = pro + 'tools/';
   const routes = {
     customer: [
-      ['Overview',customer,'home'], ['My requests',customer+'requests/','requests'],
+      ['Overview',customer,'home'], ['My requests',customer+'requests/','requests'], ['Companies',customer+'companies/','profile'],
       ['Messages',customer+'messages/','chat'], ['Notifications',customer+'notifications/','bell'], ['Settings',customer+'settings/','settings']
     ],
     pro: [
