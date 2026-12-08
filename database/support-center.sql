@@ -75,4 +75,23 @@ create function public.support_reply(p_thread uuid,p_body text) returns uuid lan
 create function public.support_set_status(p_thread uuid,p_status text,p_assign_self boolean default false) returns void language sql security invoker set search_path='' as $$ select private.support_set_status(p_thread,p_status,p_assign_self) $$;
 revoke all on function private.support_start(text,text),private.support_reply(uuid,text),private.support_set_status(uuid,text,boolean),public.support_start(text,text),public.support_reply(uuid,text),public.support_set_status(uuid,text,boolean) from public,anon,authenticated;
 grant execute on function private.support_start(text,text),private.support_reply(uuid,text),private.support_set_status(uuid,text,boolean),public.support_start(text,text),public.support_reply(uuid,text),public.support_set_status(uuid,text,boolean) to authenticated;
+-- Real-time delivery uses authorized INSERT/UPDATE events only.
+do $ begin
+ if exists(select 1 from pg_publication where pubname='supabase_realtime' and not puballtables) then
+  alter publication supabase_realtime add table public.support_threads,public.support_messages;
+ end if;
+end $;
+create function private.support_staff_directory() returns jsonb
+language plpgsql stable security definer set search_path='' as $
+begin
+ if coalesce(private.portal_staff_role(),'') not in ('super_admin','admin','support') then raise exception 'Access denied' using errcode='42501'; end if;
+ return (select coalesce(jsonb_agg(to_jsonb(t) order by t.updated_at desc),'[]'::jsonb) from (
+ select s.id,s.subject,s.status,s.assigned_to,s.updated_at,coalesce(nullif(p.full_name,''),u.email,'Customer') as customer,
+ (select left(m.body,160) from public.support_messages m where m.thread_id=s.id order by m.created_at desc,m.id desc limit 1) as preview
+ from public.support_threads s join auth.users u on u.id=s.owner_id left join public.profiles p on p.id=s.owner_id
+ order by s.updated_at desc limit 200) t);
+end $;
+create function public.support_staff_directory() returns jsonb language sql stable security invoker set search_path='' as $ select private.support_staff_directory() $;
+revoke all on function private.support_staff_directory(),public.support_staff_directory() from public,anon,authenticated;
+grant execute on function private.support_staff_directory(),public.support_staff_directory() to authenticated;
 commit;
