@@ -355,3 +355,24 @@ body[data-role=customer], body[data-role=pro] { margin: 0; }
   .lead-summary { grid-template-columns:minmax(0,1fr); }
   .lead-notice-body { flex-basis:100%; }
 }
+
+/* Messaging polish: scoped to the existing marketplace inbox. */
+.inbox-main .inbox-layout{border-radius:18px;overflow:hidden;min-height:450px}
+.inbox-main .inbox-list{padding:12px 10px}
+.inbox-main .inbox-filters{display:flex;gap:6px;margin:9px 0}
+.inbox-main .inbox-filter{border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);padding:7px 14px;font:inherit;cursor:pointer}
+.inbox-main .inbox-filter[aria-pressed=true]{background:var(--tint);color:var(--accent);font-weight:700}
+.inbox-main .inbox-thread{padding:10px 8px;gap:10px;align-items:center;border-radius:12px;min-height:70px}
+.inbox-main .inbox-avatar{width:42px;height:42px}
+.inbox-main .inbox-thread-job{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.73rem;color:var(--accent)}
+.inbox-main .inbox-thread-title small{white-space:nowrap}
+.inbox-main .inbox-conversation{padding:12px;min-height:0}
+.inbox-main .inbox-messages{background:var(--canvas);border-radius:14px;padding:12px;gap:9px;overscroll-behavior:contain}
+.inbox-main .inbox-message{border-radius:14px 14px 14px 4px;background:var(--surface);border:1px solid var(--line);padding:8px 11px}
+.inbox-main .inbox-message.is-mine{border-radius:14px 14px 4px 14px;background:var(--tint)}
+.inbox-main .inbox-day{border-radius:999px;background:var(--surface);padding:4px 10px}
+.inbox-main .inbox-message time{font-variant-numeric:tabular-nums;margin-top:4px}
+.inbox-main .inbox-compose{align-items:center;flex-wrap:nowrap}
+.inbox-main .inbox-compose textarea{min-width:0;min-height:44px;max-height:140px;border-radius:20px;padding:10px 13px;font-size:16px}
+.inbox-main .inbox-send{border-radius:999px;min-height:44px;flex:none}
+@media(max-width:720px){.inbox-main .inbox-layout{min-height:0;border-radius:12px}.inbox-main .inbox-list,.inbox-main .inbox-conversation{padding:8px}.inbox-main .inbox-message{max-width:90%}.inbox-main .inbox-compose{position:sticky;bottom:0;background:var(--surface);padding-bottom:env(safe-area-inset-bottom,0px)}.inbox-main .inbox-messages{padding:8px}}
