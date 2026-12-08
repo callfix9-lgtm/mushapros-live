@@ -214,9 +214,21 @@ window.MushaMarket = (() => {
     return indicator;
   }
 
+  function leadBadges(job,preview){
+    const badges=element('div');badges.className='lead-badges';
+    if(job.urgency==='Today'){
+      const urgency=element('span','Needed today');urgency.className='lead-urgent';
+      badges.append(urgency);
+    }
+    if(preview.repeat_customer)badges.append(element('span','Returning customer'));
+    return badges;
+  }
+
   function leadNotification({job,preview}){
     const block=element('div');block.className='lead-notice-preview';
     if(preview.first_name)block.append(element('p',preview.first_name+' is looking for help with '+MushaPortal.serviceTitle(job)+'.'));
+    const badges=leadBadges(job,preview);
+    if(badges.childElementCount)block.append(badges);
     block.append(leadSummary(job,preview));
     block.append(leadSlots(job.claimed_count??0),element('p',leadAge(job.created_at)));
     block.append(MushaPortal.anchor('View request',leadUrl(job.id),'portal-primary'));
@@ -293,9 +305,7 @@ window.MushaMarket = (() => {
         const time=element('time',age);time.dateTime=new Date(job.created_at).toISOString();head.append(time);
       }
       card.append(head);
-      const badges=element('div');badges.className='lead-badges';
-      if(job.urgency==='Today')badges.append(element('span','Needed today'));
-      if(preview.repeat_customer)badges.append(element('span','Returning customer'));
+      const badges=leadBadges(job,preview);
       if(badges.childElementCount)card.append(badges);
       if(!detail){
         const area=element('p',leadArea(job).label);area.className='lead-compact-area';
@@ -328,7 +338,10 @@ window.MushaMarket = (() => {
         details.dataset.claimedDetails='';
         details.open=true;
       }else{
-        card.append(element('p','Claim this lead to see the customer’s answers and the contact details they agreed to share.'));
+        if(!jobsView){
+          const access=element('p');access.className='lead-access-note';
+          card.append(access);
+        }
         const masked=element('div');masked.className='lead-locked';
         if(Number(preview.photo_count)>0){
           const images=element('div');images.className='lead-photo-placeholders';images.setAttribute('aria-hidden','true');
@@ -349,23 +362,32 @@ window.MushaMarket = (() => {
       }
       if(claimed||jobsView)lazy(card,'Job photos and conversation link',body=>professionalFeatures(body,db,job,pro));
 
-      if(prior)card.append(element('p','Your quotation · US$'+prior.amount+' · '+prior.status));
+      if(prior){
+        const quote=element('p','Your quotation · US$'+prior.amount+' · '+prior.status);
+        quote.className='lead-quote-status';card.append(quote);
+      }
       else if(job.status==='open'&&claimed){
-        const form=element('form'),amount=field(form,'Quotation in US dollars',element('input'));
+        const form=element('form');form.className='lead-quote-form';
+        form.append(element('h4','Your quote'));
+        const amount=field(form,'Quotation in US dollars',element('input'));
         Object.assign(amount,{type:'number',step:'.01',min:'.01',max:'9999999999'});
         const message=field(form,'What does your price include?',element('textarea'));message.minLength=5;message.maxLength=1500;
         const clearDraft=MushaPortal.draft('quote:'+pro.owner_id+':'+pro.id+':'+job.id,{amount,message});
-        submit(form,'Send quotation',async()=>{
+        submit(form,'Send quote',async()=>{
           const result=await db.from('quotes').insert({job_id:job.id,professional_id:pro.id,amount:Number(amount.value),message:message.value.trim()});
           if(result.error)throw result.error;
           clearDraft();
-          form.replaceWith(element('p','Quotation submitted · US$'+amount.value));
+          const sent=element('p','Quotation submitted · US$'+amount.value);
+          sent.className='lead-quote-status';sent.setAttribute('role','status');
+          form.replaceWith(sent);
           await refreshJobs();
           return 'Sent';
-        });card.append(form);
+        });
+        form.querySelector('button[type=submit]').className='portal-primary';
+        card.append(form);
       }
       if(job.status==='open'&&!claimed&&!prior&&preview.claim_cost!=null){
-        const claimLabel=preview.claim_cost>0?'Review claim · '+preview.claim_cost+' credits':'Claim lead free';
+        const claimLabel=preview.claim_cost>0?'Review claim · '+preview.claim_cost+' credits':'Claim free';
         const claim=element('button',claimLabel);claim.dataset.claimLabel=claimLabel;claim.type='button';claim.className='lead-claim';
         const notice=element('p');notice.setAttribute('role','status');
         const accept=async()=>{
@@ -396,7 +418,8 @@ window.MushaMarket = (() => {
           };
           cancel.onclick=()=>{confirm.hidden=true;claim.hidden=false;claim.focus();};
           apply.onclick=async()=>{apply.disabled=true;cancel.disabled=true;await accept();apply.disabled=false;cancel.disabled=false;};
-          confirm.append(element('p',preview.claim_cost+' credits will be deducted from your wallet.'),balance,apply,cancel);
+          const actions=element('div');actions.className='lead-confirm-actions';actions.append(apply,cancel);
+          confirm.append(element('p',preview.claim_cost+' credits will be deducted from your wallet.'),balance,actions);
           card.closePriceConfirmation=()=>{confirm.hidden=true;claim.hidden=false;};
           card.append(claim,confirm,notice);
         }else{claim.onclick=accept;card.append(claim,notice);}
@@ -457,13 +480,20 @@ window.MushaMarket = (() => {
           const capacity=entry.card.querySelector('.lead-capacity');
           if(capacity){
             const count=claimed_count??0;
-            const meter=count>=5?'5/5 claimed · Lead full':(5-count)+' of 5 slots available';
+            const full=count>=5;
+            const meter=full?'5 of 5 claimed':(5-count)+' of 5 slots available';
             if(capacity.dataset.count!==String(count)){
               capacity.dataset.count=String(count);
               capacity.replaceChildren(leadSlots(count,meter));
             }
-            const full=count>=5;
             const button=entry.card.querySelector('.lead-claim');
+            const access=entry.card.querySelector('.lead-access-note');
+            if(access){
+              const hint=full?'All five slots have been claimed.':button
+                ?'Claim this lead to see the customer’s answers and the contact details they agreed to share.'
+                :'This lead is no longer available to claim.';
+              if(access.textContent!==hint)access.textContent=hint;
+            }
             if(button){
               if(entry.card.dataset.full!==String(full))button.disabled=full;
               button.textContent=full?'Lead full':button.dataset.claimLabel;

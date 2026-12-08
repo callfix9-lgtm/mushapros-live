@@ -24,6 +24,7 @@ JOB = "10000000-0000-0000-0000-000000000003"
 OTHER = "10000000-0000-0000-0000-000000000004"
 QUOTE = "10000000-0000-0000-0000-000000000005"
 THREAD = "10000000-0000-0000-0000-000000000006"
+READ_THREAD = "10000000-0000-0000-0000-000000000007"
 NOW = "2026-12-07T00:00:00Z"
 KEY = "sb-yezxymvgvxcvmmerizww-auth-token"
 CDN = Path(os.environ["MUSHA_SUPABASE_BUNDLE"])
@@ -59,6 +60,8 @@ class Fixture:
         self.submissions = []
         self.claims = []
         self.credit_cost = 0
+        self.other_claims = 0
+        self.urgency = "Flexible"
         self.photo_uploads = []
         self.read = None
         self.staff_reads = []
@@ -112,7 +115,9 @@ class Fixture:
                 return 204, None
             if name == "market_inbox":
                 last = self.messages[-1] if self.messages else None
-                return 200, [{"id":THREAD,"peer":"Fixture Business","title":"Cleaning","updated_at":NOW,
+                return 200, [{"id":READ_THREAD,"peer":"Other Business","title":"Painting",
+                             "updated_at":"2026-12-07T01:00:00Z","last_message":"Already read","last_mine":False,"unread":0},
+                             {"id":THREAD,"peer":"Fixture Business","title":"Cleaning","updated_at":NOW,
                              "last_message":last["body"] if last else None,"last_mine":bool(last and last["sender_id"]==UID),
                              "unread":int(any(m["sender_id"]!=UID for m in self.messages) and not self.inbox_seen)}]
             if name == "market_inbox_unread":
@@ -175,7 +180,7 @@ class Fixture:
                 return 503, {"message": "Fixture outage"}
             lead = {"id": JOB, "title": "Cleaning", "service_slug": "house-cleaning", "town_slug": "harare-harare-harare",
                     "created_at": NOW, "status": self.customer_status if self.account == "customer" else "open",
-                    "urgency": "Flexible", "budget_usd": 40, "claimed_count": int(self.claimed),
+                    "urgency": self.urgency, "budget_usd": 40, "claimed_count": self.other_claims + int(self.claimed),
                     "work_mode": "local", "description": "Clean the living room and bathroom"}
             if "assigned_professional_id" in query:
                 return 200, [{**lead, "status": "completed"}]
@@ -282,7 +287,13 @@ def run(origin):
         page.goto(origin + "/dashboard/customer/requests/")
         expect(page.get_by_role("link",name="Messages, 1 unread")).to_be_visible()
         page.get_by_role("link",name="Messages, 1 unread").click()
-        expect(page.get_by_role("link",name=re.compile("Fixture Business.*1 unread"))).to_be_visible()
+        first_thread = page.locator(".inbox-thread").first
+        expect(first_thread).to_have_accessible_name(re.compile("Fixture Business.*1 unread"))
+        assert first_thread.locator(".inbox-thread-preview").evaluate(
+            "(preview) => getComputedStyle(preview, '::before').backgroundColor"
+        ) == "rgb(186, 78, 19)"
+        first_thread.focus()
+        assert first_thread.evaluate("(link) => getComputedStyle(link).outlineOffset") == "-3px"
         page.get_by_role("link",name=re.compile("Fixture Business.*1 unread")).click()
         expect(page.get_by_role("list",name="Messages in this conversation").get_by_text("Incoming fixture message")).to_be_visible()
         expect(page.get_by_role("link",name="Messages",exact=True)).to_be_visible()
@@ -292,6 +303,7 @@ def run(origin):
         expect(page.get_by_role("list",name="Messages in this conversation").get_by_text("A fixture message",exact=True)).to_be_visible()
         page.get_by_role("button",name="Back to conversations").click()
         expect(page.get_by_role("searchbox",name="Search conversations")).to_be_visible()
+        expect(first_thread).to_have_accessible_name(re.compile("Other Business"))
         customer.inbox_seen = False
         customer.messages.append({"id":THREAD,"body":"Another incoming message","sender_id":PRO,"created_at":NOW})
         page.evaluate("dispatchEvent(new Event('online'))")
@@ -366,6 +378,7 @@ def run(origin):
 
         print("Checking professional pages and workflows", flush=True)
         pro = Fixture("pro")
+        pro.urgency = "Today"
         ctx = context(browser, origin, pro)
         page = ctx.new_page()
         page.on("pageerror", lambda error: errors.append(str(error)))
@@ -387,6 +400,7 @@ def run(origin):
         expect(summary.locator(".slots .slot")).to_have_count(5)
         expect(summary.locator(".slots .is-claimed")).to_have_count(0)
         expect(summary.get_by_text("0 of 5 claimed", exact=True)).to_be_visible()
+        expect(summary.locator(".lead-urgent")).to_have_text("Needed today")
         expect(summary.locator("iframe")).to_have_count(0)
         expect(summary.get_by_text("r***@***.test",exact=True)).to_have_count(0)
         summary.get_by_role("link",name="See more about Cleaning").click()
@@ -398,6 +412,7 @@ def run(origin):
         notice = page.locator(".lead-notice-preview")
         expect(notice.get_by_text("r***@***.test", exact=True)).to_be_visible()
         expect(notice.get_by_text("+263 *** ****", exact=True)).to_be_visible()
+        expect(notice.locator(".lead-urgent")).to_have_text("Needed today")
         expect(notice.locator('iframe')).to_have_attribute("src",re.compile(r"openstreetmap.org/export/embed.html\?bbox="))
         assert "marker=" not in notice.locator('iframe').get_attribute("src")
         expect(notice.get_by_text("Private street",exact=False)).to_have_count(0)
@@ -406,7 +421,7 @@ def run(origin):
         expect(page.get_by_text("Returning customer",exact=True)).to_be_visible()
         expect(page.get_by_text("2 job photos available after claim",exact=True)).to_be_visible()
         expect(page.get_by_text("Rudo Surname",exact=True)).to_have_count(0)
-        page.get_by_role("button", name="Claim lead free").click()
+        page.get_by_role("button", name="Claim free").click()
         expect(page.get_by_text("4 of 5 slots available")).to_be_visible()
         expect(page.locator(".lead-capacity .slot")).to_have_count(5)
         expect(page.locator(".lead-capacity .is-claimed")).to_have_count(1)
@@ -419,12 +434,29 @@ def run(origin):
         expect(page.get_by_role("button",name="Claimed",exact=True)).to_have_attribute("aria-pressed","true")
         page.get_by_role("link",name="See more about Cleaning").click()
         expect(page.get_by_label("What does your price include?")).to_have_value("Cleaning and supplies")
-        page.get_by_role("button", name="Send quotation").click()
+        page.get_by_role("button", name="Send quote").click()
         expect(page.get_by_text("Your quotation", exact=False)).to_be_visible()
         assert pro.claimed and pro.quoted and pro.claims == [0]
         page.get_by_role("button", name="Sign out").click()
         expect(page).to_have_url(re.compile(r"/account/\?.*role=pro"))
         assert page.evaluate(f"localStorage.getItem({json.dumps(KEY)})") is None
+        ctx.close()
+
+        print("Checking full lead states", flush=True)
+        full = Fixture("pro")
+        full.other_claims = 5
+        ctx = context(browser, origin, full)
+        page = ctx.new_page()
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.goto(origin + "/dashboard/pro/tools/requests/?view=detail#job-" + JOB)
+        expect(page.get_by_role("button", name="Lead full")).to_be_disabled()
+        expect(page.get_by_text("All five slots have been claimed.")).to_be_visible()
+        expect(page.get_by_text("Rudo Surname", exact=True)).to_have_count(0)
+        assert not full.claims
+        full.other_claims = 4
+        full.claimed = True
+        page.reload()
+        expect(page.get_by_role("button", name="Send quote")).to_be_enabled()
         ctx.close()
 
         print("Checking opt-in paid claim confirmation", flush=True)

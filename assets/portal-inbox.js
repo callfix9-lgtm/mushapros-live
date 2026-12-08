@@ -53,7 +53,8 @@
       const focused = document.activeElement?.dataset.thread;
       const term = search.value.trim().toLocaleLowerCase();
       const filter = threads.filter(thread=>[thread.title,thread.peer,thread.last_message]
-        .some(value=>String(value||'').toLocaleLowerCase().includes(term)));
+        .some(value=>String(value||'').toLocaleLowerCase().includes(term)))
+        .sort((a,b)=>Number(b.unread>0)-Number(a.unread>0));
       results.replaceChildren();
       if (!filter.length && ready) results.append(el('p','portal-empty',
         term ? 'No matching conversations.' : 'No conversations yet. Messages appear here after a lead is claimed.'));
@@ -72,8 +73,9 @@
         text.append(title,preview);
         item.append(initials,text);
         if (thread.unread>0) {
+          item.classList.add('inbox-thread-unread');
           const count=el('span','portal-unread',thread.unread>99?'99+':String(thread.unread));
-          count.setAttribute('aria-label',thread.unread+' unread messages');
+          count.setAttribute('aria-label',thread.unread+(thread.unread===1?' unread message':' unread messages'));
           item.append(count);
         }
         results.append(item);
