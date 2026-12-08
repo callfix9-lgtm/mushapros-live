@@ -33,7 +33,7 @@
     const main = el('main');
     const isOverview = view==='overview';
     const head = el('div','portal-page-head');
-    const titles = {overview:'Your dashboard',requests:'My requests',notifications:'Notifications',settings:'Settings'};
+    const titles = {overview:'Your dashboard',requests:'My requests',companies:'Companies and special requests',notifications:'Notifications',settings:'Settings'};
     const heading = el('div');
     heading.append(el('h1',null,titles[view]));
     if (isOverview) heading.append(el('p',null,'Request a service and keep track of the work.'));
@@ -43,6 +43,10 @@
     root.replaceChildren(frame({role:'customer',main,user,signOut,db}));
     status.hidden = true;
     MushaWorkspace.trackActivity(db);
+    if (view==='companies') {
+      try { await MushaDirect.directory(main,db,user); } catch { failure(main,'Company directory could not be loaded.'); }
+      return;
+    }
     if (view==='settings') {
       const contact = panel('Contact details');
       const security = panel('Account security');
@@ -157,6 +161,7 @@
           }
         };
         closure.append(yes,no,notice);
+        tools.append(anchor('Browse companies / send special request','/dashboard/customer/companies/?'+new URLSearchParams({job:job.id}),'portal-outline'));
         tools.append(closure);
       }
       row.append(title,tools);
