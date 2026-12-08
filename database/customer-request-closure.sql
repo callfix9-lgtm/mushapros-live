@@ -15,7 +15,7 @@ begin
  update public.jobs set status='cancelled', customer_closed_at=now() where id=j.id;
 end;
 $$;
-create or replace function public.close_customer_request(request_id uuid) returns void language sql security invoker set search_path='' as $ select private.close_customer_request(request_id) $;
+create or replace function public.close_customer_request(request_id uuid) returns void language sql security invoker set search_path='' as $$ select private.close_customer_request(request_id) $$;
 revoke all on function private.close_customer_request(uuid),public.close_customer_request(uuid) from public,anon,authenticated;
 grant execute on function private.close_customer_request(uuid),public.close_customer_request(uuid) to authenticated;
 commit;
