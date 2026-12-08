@@ -66,7 +66,7 @@
     const requests = panel(isOverview?'Recent requests':'My service requests');
     main.append(requests);
     const loading = MushaWorkspace.loadingRow(requests);
-    const result = await MushaWorkspace.withTimeout(db.from('jobs').select('id,title,requested_service,status,created_at,service_slug,town_slug,claimed_count')
+    const result = await MushaWorkspace.withTimeout(db.from('jobs').select('id,title,requested_service,status,created_at,service_slug,town_slug,claimed_count,customer_closed_at')
       .eq('customer_id',user.id).order('created_at',{ascending:false}).limit(isOverview?5:50));
     loading.remove();
     if (result.error) return failure(requests,'Requests could not be loaded.');
@@ -82,7 +82,7 @@
         const details = el('div');
         details.append(anchor(serviceTitle(job),base+'requests/#job-'+job.id,'portal-link'),
           el('p',null,date(job.created_at)));
-        row.append(details,el('span','portal-status',pretty(job.status)));
+        row.append(details,el('span','portal-status',job.customer_closed_at ? 'Closed — professional found' : pretty(job.status)));
         list.append(row);
       }
       requests.append(list,anchor('View all requests',base+'requests/','portal-link'));
@@ -118,7 +118,7 @@
       const title = el('div','portal-request-heading');
       const copy = el('div');
       copy.append(el('h3',null,serviceTitle(job)),el('small',null,date(job.created_at)));
-      title.append(copy,el('span','portal-status',pretty(job.status)));
+      title.append(copy,el('span','portal-status',job.customer_closed_at ? 'Closed — professional found' : pretty(job.status)));
       const tools = el('div','portal-request-body');
       tools.append(anchor('Request again','/request/?'+new URLSearchParams({
         service:job.requested_service||job.service_slug||job.title,location:job.town_slug||''
@@ -128,6 +128,30 @@
       progress.textContent = Number.isInteger(count) ? count+' of 5 professionals claimed' : 'Claim count unavailable';
       const next = el('p',null,job.status==='open' ? (count>0 ? 'Review interested professionals and contact them when available.' : 'We are finding matching professionals for your request.') : 'Review your request details below.');
       tools.prepend(progress,next);
+      if (job.status==='open') {
+        const closure = el('section','market-feature');
+        closure.append(el('h4',null,'Have you found a professional?'));
+        const yes = el('button','portal-primary','Yes, close request');
+        const no = el('button','portal-outline','Keep looking');
+        const notice = el('p'); notice.setAttribute('role','status');
+        yes.type = no.type = 'button';
+        no.onclick = () => { notice.textContent = 'Your request remains open.'; };
+        yes.onclick = async () => {
+          if (!window.confirm('Close this request and stop new professionals from claiming it?')) return;
+          yes.disabled = no.disabled = true;
+          try {
+            const result = await MushaWorkspace.withTimeout(db.rpc('close_customer_request',{request_id:job.id}));
+            if (result.error) throw result.error;
+            location.hash = row.id;
+            location.reload();
+          } catch {
+            notice.textContent = 'Could not close your request. Please try again.';
+            yes.disabled = no.disabled = false;
+          }
+        };
+        closure.append(yes,no,notice);
+        tools.append(closure);
+      }
       row.append(title,tools);
       list.append(row);
     }
