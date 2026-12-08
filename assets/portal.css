@@ -402,3 +402,24 @@ a.direct-card:hover,a.direct-card:focus-visible{border-color:#167568}
 
 .direct-description{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.45}
 .direct-profile[hidden]{display:none!important}
+
+/* High-density professional work queue */
+.portal-frame .lead-workspace {display:grid;grid-template-columns:minmax(260px,360px) minmax(0,1fr);gap:16px;align-items:start}
+.portal-frame .lead-workspace .lead-index {display:grid;gap:6px;max-height:72vh;overflow:auto;padding:3px;align-content:start}
+.portal-frame .lead-index button {width:100%;min-height:76px;display:grid;gap:5px;padding:10px 12px;border-radius:10px;text-align:left}
+.portal-frame .lead-index .compact-lead-top {display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.compact-lead-top strong{overflow-wrap:anywhere;font-size:13px}
+.compact-lead-top b{font-size:13px;white-space:nowrap}
+.portal-frame .lead-index .compact-lead-location {font-size:11px;line-height:1.4}
+.portal-frame .lead-index .compact-lead-badges{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.portal-frame .lead-index .compact-lead-badges span[data-kind]{font-size:10px;font-weight:650;padding:3px 6px;border-radius:5px;color:#30465f;background:#e9eef5}
+.portal-frame .lead-index .compact-lead-badges span[data-kind=urgent]{color:#a02c26;background:#fce5e1}
+.portal-frame .lead-index .compact-lead-badges span[data-kind=done],.portal-frame .lead-index .compact-lead-badges span[data-kind=value]{color:#12614f;background:#e1f3e9}
+.portal-frame .lead-index .market-slots{display:inline-flex;gap:3px;margin-left:auto}
+.portal-frame .lead-index .market-slots i{width:10px;height:10px;border:1px dashed #9aabb9;border-radius:50%}
+.portal-frame .lead-index .market-slots i.filled{background:#287d68;border-color:#287d68}
+.lead-search{width:100%;max-width:520px;border:1px solid #cbd5e1;border-radius:10px;padding:10px 12px;margin:8px 0;font:inherit}
+.lead-area-map{margin:0;cursor:pointer}
+.lead-area-map iframe{width:100%;height:220px;border:0;margin-top:8px}
+.portal-frame .lead-workspace .tools-request[hidden],.portal-frame .lead-workspace .tools-request:not(.lead-selected){display:none!important}
+@media(max-width:760px){.portal-frame .lead-workspace{grid-template-columns:1fr;gap:10px}.portal-frame .lead-workspace .lead-index{max-height:40vh}.portal-frame .lead-index button{min-height:68px;padding:9px 10px}}
