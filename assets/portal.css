@@ -374,3 +374,17 @@ body[data-role=customer], body[data-role=pro] { margin: 0; }
 .portal-request-progress .market-slots i.filled {background:#167568;border-color:#167568}
 .portal-request-list [hidden] {display:none!important}
 @media(max-width:600px){.portal-request-list .portal-request{padding:12px}.portal-request-list .market-feature{padding:10px}.portal-request-list .market-feature button{min-height:44px}.portal-request-list .portal-status{white-space:normal}}
+
+/* Company directory and special requests */
+.direct-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:10px;margin-top:14px}
+.direct-card{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid #dce5e4;border-radius:14px;background:var(--portal-surface,#fff);color:inherit;text-decoration:none;min-width:0;flex-wrap:wrap}
+a.direct-card:hover,a.direct-card:focus-visible{border-color:#167568}
+.direct-card>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.direct-card strong,.direct-card small{display:block}
+.direct-card small{margin-top:4px;color:inherit;opacity:.8}
+.direct-avatar{display:grid;place-items:center;width:46px;height:46px;flex:0 0 46px;background:#dfeee9;color:#115e54;border-radius:50%;font-size:15px;font-weight:700}
+.direct-profile .direct-avatar{width:64px;height:64px;font-size:22px}
+.direct-profile select,.direct-profile button{margin:8px 0;max-width:100%}
+.direct-inbox{margin-top:16px}
+.portal-panel input[type=search]{width:100%;max-width:540px;padding:12px;border:1px solid #b9ccc8;border-radius:10px;font:inherit}
+@media(max-width:600px){.direct-grid{grid-template-columns:1fr}.direct-card{padding:12px}.direct-card a,.direct-card button{min-height:44px}}
