@@ -22,7 +22,7 @@ function mount(root,options){
   canvas.width=W;canvas.height=H;canvas.tabIndex=0;canvas.setAttribute('aria-label','Zimbabwe road map. Arrow keys pan, plus and minus zoom.');canvas.setAttribute('role','application');
   const controls=E('div','zw-map-controls');const status=E('p','zw-map-status');status.setAttribute('role','status');
   const caption=E('div','zw-map-caption');const copyright=E('a',null,'© OpenStreetMap contributors · ODbL 1.0');copyright.href='https://www.openstreetmap.org/copyright';copyright.target='_blank';copyright.rel='noopener noreferrer';
-  caption.append(E('span',null,'Zimbabwe road map · Dec 2026'),copyright);
+  caption.append(E('span',null,'Zimbabwe road map'),copyright);
   const button=(label,fn)=>{const b=E('button','secondary',label);b.type='button';b.onclick=fn;controls.append(b);return b;};
   function zoom(factor){span=clamp(span*factor,.003,3);schedule();}
   button('+',()=>zoom(.6)).setAttribute('aria-label','Zoom in');
@@ -82,7 +82,7 @@ function mount(root,options){
         const detailed=await Promise.all(ids.map(id=>get(id+'.json')));rows=detailed.flat();
       }
       if(ticket!==revision||!wrap.isConnected)return;draw(rows);
-      status.textContent=options.radiusKm?'Approximate area only — not the customer’s exact address.':options.onPick?'Pan or zoom, tap a location, then confirm the pin.':'Road map from the December 2026 dataset.';
+      status.textContent=options.radiusKm?'Approximate area only — not the customer’s exact address.':options.onPick?'Pan or zoom, tap a location, then confirm the pin.':'Road map from the installed OpenStreetMap dataset.';
     }catch{if(ticket===revision)status.textContent='Local map files unavailable. Address entry is still available.';}
   }
   function schedule(){clearTimeout(drawTimer);drawTimer=setTimeout(render,100);}
