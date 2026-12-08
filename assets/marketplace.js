@@ -146,10 +146,11 @@ window.MushaMarket = (() => {
       location.append(externalLink('Get directions in Google Maps',maps.href));
       task(location,'Copy location',async()=>navigator.clipboard.writeText(destination));
       root.append(location);
+      if(coordinates)location.open=true;
     }
   }
 
-  function leadSummary(job,preview){
+  function leadSummary(job,preview,showMap=false,claimed=false){
     const box=element('div');box.className='lead-summary';
     const facts=element('dl');facts.className='lead-summary-facts';
     const area=window.places?.find(place=>place.slug===job.town_slug);
@@ -173,7 +174,7 @@ window.MushaMarket = (() => {
         const host=element('div');let mounted=false;
         detail.addEventListener('toggle',()=>{if(detail.open&&!mounted){mounted=true;if(window.MushaLocalMap)MushaLocalMap.mount(host,{lat,lon,span:.085,radiusKm:7});else host.textContent='Local map unavailable.';}});
         detail.append(host);side.append(detail);
-        detail.open=true;
+        if(showMap&&!claimed)detail.open=true;
       }
       const query=[area.name,area.province,'Zimbabwe'].filter(Boolean).join(', ');
       side.append(externalLink('View approximate area',
@@ -326,7 +327,7 @@ window.MushaMarket = (() => {
       for(const term of Array.from(meta.querySelectorAll('dt'))){
         const pair=element('div'),value=term.nextElementSibling;term.before(pair);pair.append(term,value);
       }
-      card.append(leadSummary(job,preview),meta);
+      card.append(leadSummary(job,preview,true,claimed),meta);
       if(!jobsView){
         const capacity=element('p');capacity.className='lead-capacity';card.append(capacity);
       }
