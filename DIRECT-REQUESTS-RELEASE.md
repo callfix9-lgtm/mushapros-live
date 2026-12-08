@@ -4,6 +4,7 @@ Development branch: development/special-requests. Main and live hosting unchange
 On a staging database that already has the existing marketplace schema, install:
 1. database/customer-request-closure.sql
 2. database/company-directory-special-requests.sql
+Approved independent businesses appear in the Companies directory only if their uploaded logo exists at the established business-logos storage path; the private bucket remains private, and verified users may read only approved business logos. Managed referral desks use custom category icons and tailored descriptions. No provider quality, reviews or credentials are fabricated.
 These scripts must be installed before publishing the branch, as the customer dashboard reads customer_closed_at and the new screens use the new RPCs.
 The seed only creates the 20 managed referral desks if a confirmed auth.users account matches callfix9@gmail.com. They are not independent companies and are not marked verified. If that account does not exist or is unverified, no desks are created; verify it and rerun the seed insert (not the entire migration). Never create a fake or unconfirmed account or expose its contact details. Before public launch, confirm that the operator can arrange each listed service.
 ## Verification
