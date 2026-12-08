@@ -1,6 +1,7 @@
 (()=>{'use strict';
 const root=document.getElementById('businessTools');
 const view=document.body.dataset.view;
+const leadId=view==='requests'&&location.hash.match(/^#job-([0-9a-f-]{36})$/i)?.[1];
 const {tools:pages,businessTools,signIn,failure}=MushaWorkspace;
 const pageUrl=id=>businessTools+id+'/';
 const db=MushaWorkspace.client();
@@ -14,7 +15,7 @@ const {data:pros,error:pe}=await db.from('professionals').select('id,business_na
 const logoUrl=await MushaWorkspace.businessLogo(db,user,current).catch(()=>null);
 const main=E('main','tools-main');
 const head=E('div','portal-page-head');
-head.append(E('h1',null,pages[view]));
+head.append(E('h1',null,leadId?'Lead details':pages[view]));
 const section=E('section','tools-section');
 section.id=view;
 main.append(head,section);
@@ -22,6 +23,17 @@ const signOut=async()=>{const {error}=await db.auth.signOut();if(error)throw err
 db.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT')signIn('pro');});
 root.replaceChildren(MushaPortal.frame({role:'pro',main,user,name:current?.business_name,avatar:logoUrl,signOut,db}));
 MushaWorkspace.trackActivity(db);
+if(leadId){
+  section.append(MushaPortal.anchor('← Back to leads',pageUrl('requests'),'portal-outline lead-back'));
+  const content=E('div');
+  section.append(content);
+  if(pe||!current){
+    content.append(E('p','tools-empty','Your business profile is required to view this request.'));
+  }else{
+    await MushaMarket.businessFeed(content,db,{...current,owner_id:user.id},'detail',leadId);
+  }
+  return;
+}
 if(view==='requests'){
 const requests=section;requests.append(E('p','tools-muted','Leads match your saved services and coverage. Open a lead to check its claim price.'));const requestList=E('div');requests.append(requestList);if(pe){requestList.append(E('p','tools-empty','Business profile could not be loaded. Please refresh to retry.'))}else if(!current){requestList.append(E('div','tools-empty','Complete and submit your business profile before browsing requests.'))}else{Promise.resolve().then(()=>window.MushaMarket.professional(requestList,db,{...current,owner_id:user.id})).then(()=>{if(location.hash==='#matching-preferences')document.getElementById('matching-preferences')?.scrollIntoView()}).catch(()=>requestList.append(E('p','tools-empty','Matching requests could not be loaded. Refresh to retry.')))}
 
