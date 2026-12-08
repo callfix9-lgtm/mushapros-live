@@ -33,7 +33,7 @@
     const main = el('main');
     const isOverview = view==='overview';
     const head = el('div','portal-page-head');
-    const titles = {overview:'Your dashboard',requests:'My requests',companies:'Companies and special requests',notifications:'Notifications',settings:'Settings'};
+    const titles = {overview:'Your dashboard',requests:'My requests',companies:'Find a professional',notifications:'Notifications',settings:'Settings'};
     const heading = el('div');
     heading.append(el('h1',null,titles[view]));
     if (isOverview) heading.append(el('p',null,'Request a service and keep track of the work.'));
