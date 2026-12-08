@@ -669,11 +669,14 @@ window.MushaMarket = (() => {
       try {
         const threads=await rpc(db,'threads',job.id);
         const claimed=threads.filter(t=>t.claimed_at);
+        const contacts=window.MushaDirect ? await MushaDirect.contacts(db,job.id).catch(()=>[]) : [];
+        const contactById=new Map(contacts.map(x=>[x.professional_id,x]));
         if(!claimed.length)interested.append(element('p','No interested professionals yet. Check back for updates.'));
         for(const t of claimed){
           const person=element('article');
           person.append(element('strong',t.business_name||'Professional'));
           inboxLink(person,'Send message','customer',t);
+          window.MushaDirect?.contactLinks(person,contactById.get(t.professional_id));
           interested.append(person);
         }
       } catch {
