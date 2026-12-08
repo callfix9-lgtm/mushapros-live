@@ -285,7 +285,7 @@ window.MushaMarket = (() => {
       if(focus){entry.card.tabIndex=-1;entry.card.focus({preventScroll:true});entry.card.scrollIntoView({block:'nearest'});}
     }
     function updateLeadIndex(jobs){
-      const state=JSON.stringify(jobs.map(job=>[job.id,job.title,job.requested_service,job.town_slug,job.claimed_count,job.urgency,job.budget_usd,job.status]));
+      const state=JSON.stringify(jobs.map(job=>[job.id,job.title,job.requested_service,job.town_slug,job.claimed_count,job.urgency,job.budget_usd,job.status,entries.get(job.id)?.claimed,entries.get(job.id)?.quoted,leadAge(job.created_at)]));
       if(state!==indexState){
         const focused=document.activeElement?.dataset.lead;
         leadIndex.replaceChildren();
@@ -455,9 +455,13 @@ window.MushaMarket = (() => {
             history.data.forEach(job=>ids.add(job.id));
           }
         }
-        const previews=jobs.length?await db.rpc('market_lead_previews',{business:pro.id,targets:jobs.map(job=>job.id)}):{data:[]};
-        if(previews.error)throw previews.error;
-        const byId=new Map(previews.data.map(row=>[row.id,row]));
+        const byId=new Map();
+        // The authorization RPC permits at most 150 targets. Keep calls bounded.
+        for(let i=0;i<jobs.length;i+=100){
+          const previews=await db.rpc('market_lead_previews',{business:pro.id,targets:jobs.slice(i,i+100).map(job=>job.id)});
+          if(previews.error)throw previews.error;
+          for(const row of previews.data||[])byId.set(row.id,row);
+        }
         jobs=jobs.filter(job=>byId.has(job.id));
         ids.clear();
         jobs.forEach(job=>ids.add(job.id));
