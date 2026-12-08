@@ -23,26 +23,26 @@ revoke all on private.managed_service_desks,private.direct_service_requests,priv
 -- These are referral desks, not independent companies or verified tradespeople.
 insert into private.managed_service_desks(owner_id,slot,name,description)
 select u.id,v.slot,v.name,v.description from auth.users u
-cross join (values (1,'Plumbing & drainage','Plumbing and drainage assistance'),
-(2,'Construction','Building and construction projects'),
-(3,'Renovations','Home and commercial renovations'),
-(4,'Electrical','Electrical repair and installation'),
-(5,'Solar & backup power','Solar and backup power solutions'),
-(6,'Cleaning','Residential and commercial cleaning'),
-(7,'Gardening','Garden maintenance and landscaping'),
-(8,'Roofing & waterproofing','Roof repairs and waterproofing'),
-(9,'Painting & decorating','Interior and exterior painting'),
-(10,'Carpentry & joinery','Woodwork and cabinetry'),
-(11,'Appliance repairs','Household appliance repair assistance'),
-(12,'Security systems','CCTV and alarm installation'),
-(13,'IT support','Computer and network support'),
-(14,'Web development','Websites and digital systems'),
-(15,'Graphic design','Design and branding'),
-(16,'Photography','Photography and video services'),
-(17,'Events & catering','Event planning and catering'),
-(18,'Moving & transport','Moving and delivery assistance'),
-(19,'Vehicle services','Vehicle maintenance referrals'),
-(20,'Tutoring','Educational tutoring referrals')) v(slot,name,description)
+cross join (values (1,'Plumbing & drainage','Get help arranging drain unblocking, leak repairs, pipework and plumbing installations for homes and businesses.'),
+(2,'Construction','Find assistance with building projects, extensions, masonry and general construction. Tell us your project scope and preferred schedule.'),
+(3,'Renovations','Plan your home or commercial upgrade, from kitchen and bathroom renovations to interior improvements and finishing work.'),
+(4,'Electrical','Request help with electrical faults, wiring, lighting and installations. Appropriate electrical qualifications should be confirmed before work begins.'),
+(5,'Solar & backup power','Explore solar panels, inverters and battery backup options suited to your property and power requirements.'),
+(6,'Cleaning','Arrange residential, office, deep or post-construction cleaning based on your space and schedule.'),
+(7,'Gardening','Request lawn care, garden maintenance, landscaping and outdoor improvements tailored to your property.'),
+(8,'Roofing & waterproofing','Get help arranging roof repairs, leak assessments and waterproofing for residential or commercial properties.'),
+(9,'Painting & decorating','Discuss interior and exterior painting, surface preparation and decorative finishing for your property.'),
+(10,'Carpentry & joinery','Request assistance with cabinetry, shelving, doors, joinery and custom woodwork.'),
+(11,'Appliance repairs','Find help diagnosing and repairing household appliances, including refrigerators and washing machines.'),
+(12,'Security systems','Explore CCTV, alarm and access-control installation and maintenance. Confirm provider qualifications where required.'),
+(13,'IT support','Request computer troubleshooting, network setup and technical support for home or business use.'),
+(14,'Web development','Discuss website development, online stores, maintenance and digital tools for your business.'),
+(15,'Graphic design','Request logo design, visual identity, marketing artwork and other creative design services.'),
+(16,'Photography','Arrange photography or video coverage for events, products, properties and personal occasions.'),
+(17,'Events & catering','Find assistance with event planning, catering, decorations and equipment arrangements.'),
+(18,'Moving & transport','Request help arranging furniture removals, deliveries and transport based on your location and load.'),
+(19,'Vehicle services','Find assistance arranging vehicle servicing, diagnostics and repair referrals.'),
+(20,'Tutoring','Request tutoring assistance for school subjects and study support, matched to your learning goals.')) v(slot,name,description)
 where lower(u.email)='callfix9@gmail.com' and u.email_confirmed_at is not null
 on conflict(owner_id,slot) do nothing;
 -- Only the exact submitted logo of an approved business is shared with verified users.
