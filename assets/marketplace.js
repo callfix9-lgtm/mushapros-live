@@ -135,7 +135,12 @@ window.MushaMarket = (() => {
       const address=[details.address,place?.name,place?.province,'Zimbabwe'].filter(Boolean).join(', ');
       const destination=coordinates||address;
       if(details.address)location.append(element('p',address));
-      if(coordinates)location.append(element('p',coordinates));
+      if(coordinates){
+        location.append(element('p',coordinates));
+        const host=element('div');let mounted=false;
+        location.addEventListener('toggle',()=>{if(location.open&&!mounted){mounted=true;if(window.MushaLocalMap)MushaLocalMap.mount(host,{lat:details.latitude,lon:details.longitude,span:.012,marker:true});else host.textContent='Local map unavailable.';}});
+        location.append(host);
+      }
       const maps=new URL('https://www.google.com/maps/dir/');
       maps.search=new URLSearchParams({api:'1',destination});
       location.append(externalLink('Get directions in Google Maps',maps.href));
@@ -162,11 +167,12 @@ window.MushaMarket = (() => {
     if(job.work_mode==='local'&&area){
       const side=element('div');side.className='lead-summary-area';
       if(Number.isFinite(area.latitude)&&Number.isFinite(area.longitude)){
-        const span=.14,lat=area.latitude,lon=area.longitude;
-        const query=new URLSearchParams({bbox:[lon-span,lat-span,lon+span,lat+span].join(','),layer:'mapnik'});
-        const map=element('iframe');map.title='Approximate service area: '+locationLabel;
-        map.loading='lazy';map.referrerPolicy='no-referrer';map.src='https://www.openstreetmap.org/export/embed.html?'+query;
-        side.append(map);
+        const lat=area.latitude,lon=area.longitude;
+        const detail=element('details');detail.className='lead-area-map';
+        detail.append(element('summary','Approximate area · 7 km radius'));
+        const host=element('div');let mounted=false;
+        detail.addEventListener('toggle',()=>{if(detail.open&&!mounted){mounted=true;if(window.MushaLocalMap)MushaLocalMap.mount(host,{lat,lon,span:.085,radiusKm:7});else host.textContent='Local map unavailable.';}});
+        detail.append(host);side.append(detail);
       }
       const query=[area.name,area.province,'Zimbabwe'].filter(Boolean).join(', ');
       side.append(externalLink('View approximate area',
@@ -218,41 +224,43 @@ window.MushaMarket = (() => {
     const leadIndex=element('nav');
     leadIndex.className='lead-index';leadIndex.setAttribute('aria-label','Matching leads');
     const split=element('div');
-    if(view==='leads'){split.className='lead-workspace';split.append(leadIndex,results);list.append(split);}
+    if(!overview){split.className='lead-workspace';split.append(leadIndex,results);list.append(split);}
     else list.append(results);
     if(overview){
       const all=element('a','See all leads');all.href='/dashboard/pro/tools/requests/';all.className='feed-lead-link';list.append(all);
     }
     const entries = new Map();
     const filters = element('div');filters.className='portal-toolbar';
-    let activeFilter=jobsView?'all':'available';
-    let rendered=[];
+    let activeFilter=jobsView?'all':location.hash.startsWith('#job-')?'all':'available';
+    let rendered=[], searchText='', shownLimit=30, cursor=null, cursorHistory=[], nextCursor=null, queryRevision=0, searchTimer;
+    const search=element('input');search.type='search';search.placeholder='Search service, town or suburb';search.setAttribute('aria-label','Search matching requests nationwide');search.className='lead-search';
+    const more=element('button','Show more');more.type='button';more.className='portal-outline';more.hidden=true;more.onclick=()=>{if(updating||!nextCursor)return;cursorHistory.push(cursor);cursor=nextCursor;queryRevision++;refreshJobs();};
+    const previous=element('button','Previous page');previous.type='button';previous.className='portal-outline';previous.hidden=true;previous.onclick=()=>{if(updating||!cursorHistory.length)return;cursor=cursorHistory.pop();queryRevision++;refreshJobs();};
+    function resetPage(){cursor=null;cursorHistory=[];nextCursor=null;queryRevision++;}
+    search.oninput=()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>{searchText=search.value.trim().toLowerCase();resetPage();refreshJobs();},300);};
     const filterOptions=jobsView?[['all','All jobs'],['assigned','Assigned'],['completed','Completed']]:
       [['available','Available'],['claimed','Claimed'],['quoted','Quotations'],['all','All leads']];
     const labels=Object.fromEntries(filterOptions);
     const emptyFilter=element('p');emptyFilter.className='portal-empty';emptyFilter.hidden=true;
     if(!overview){
       list.insertBefore(filters,split.parentNode===list?split:results);
-      list.append(emptyFilter);
+      list.insertBefore(search,filters);const paging=element('div');paging.className='portal-toolbar queue-pagination';paging.append(previous,more);list.append(emptyFilter,paging);
       for(const [key,label] of filterOptions){
         const button=element('button',label);button.type='button';button.className='portal-outline';button.dataset.filter=key;
-        button.onclick=()=>{activeFilter=key;renderFilter();};filters.append(button);
+        button.onclick=()=>{activeFilter=key;resetPage();refreshJobs();};filters.append(button);
       }
     }
     function renderFilter(){
       if(overview)return;
-      const shown=rendered.filter(job=>{
-        const entry=entries.get(job.id);
-        const visible=activeFilter==='all'||(jobsView?job.status===activeFilter:
-          activeFilter==='available'?job.status==='open'&&!entry.claimed&&!entry.quoted&&(job.claimed_count??0)<5:
-          activeFilter==='claimed'?entry.claimed:entry.quoted);
-        entry.card.hidden=!visible;
-        return visible;
-      });
-      for(const button of filters.children)button.setAttribute('aria-pressed',String(button.dataset.filter===activeFilter));
+      const shown=rendered;
+      const visibleJobs=shown,ids=new Set(visibleJobs.map(j=>j.id));
+      for(const [id,e] of entries)e.card.hidden=!ids.has(id);
+      for(const button of filters.children){button.setAttribute('aria-pressed',String(button.dataset.filter===activeFilter));button.textContent=labels[button.dataset.filter];}
       emptyFilter.hidden=shown.length>0;
       emptyFilter.textContent='No results in '+labels[activeFilter].toLowerCase()+'.';
-      if(!jobsView)updateLeadIndex(shown);
+      more.hidden=!nextCursor;more.textContent='Next page';
+      previous.hidden=!cursorHistory.length;
+      updateLeadIndex(visibleJobs);
     }
     let updating=false, refreshPending=false, connected=false, focusedJob=false, selectedLead;
     let indexState='';
@@ -272,15 +280,22 @@ window.MushaMarket = (() => {
       if(focus){entry.card.tabIndex=-1;entry.card.focus({preventScroll:true});entry.card.scrollIntoView({block:'nearest'});}
     }
     function updateLeadIndex(jobs){
-      const state=JSON.stringify(jobs.map(job=>[job.id,job.title,job.requested_service,job.town_slug,job.claimed_count]));
+      const state=JSON.stringify(jobs.map(job=>[job.id,job.title,job.requested_service,job.town_slug,job.claimed_count,job.urgency,job.budget_usd,job.status,entries.get(job.id)?.claimed,entries.get(job.id)?.quoted,leadAge(job.created_at)]));
       if(state!==indexState){
         const focused=document.activeElement?.dataset.lead;
         leadIndex.replaceChildren();
         for(const job of jobs){
           const item=element('button');item.type='button';item.dataset.lead=job.id;
           const place=window.places?.find(town=>town.slug===job.town_slug);
-          item.append(element('strong',MushaPortal.serviceTitle(job)),
-            element('span',[(job.work_mode==='remote'?'Remote':place?.name),(job.claimed_count??0)+'/5 claimed'].filter(Boolean).join(' · ')));
+          const top=element('div');top.className='compact-lead-top';top.append(element('strong',MushaPortal.serviceTitle(job)),element('b',job.budget_usd==null?'Budget unknown':'US$'+job.budget_usd));
+          const area=job.work_mode==='remote'?'Remote':([place?.name,place?.province].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(' · ')||'On-site');
+          const meta=element('span',area+' · '+leadAge(job.created_at));meta.className='compact-lead-location';
+          const badges=element('div');badges.className='compact-lead-badges';
+          const sticker=(label,kind)=>{const s=element('span',label);s.dataset.kind=kind;badges.append(s);};
+          if(jobsView)sticker(job.status==='completed'?'Completed':'Assigned',job.status==='completed'?'done':'assigned');
+          else {const entry=entries.get(job.id);if(entry.claimed)sticker('Claimed','done');else if(job.urgency==='Today')sticker('Urgent','urgent');else if(job.urgency)sticker(job.urgency,'scheduled');if(job.budget_usd>=1000)sticker('High value','value');}
+          const slots=element('span');slots.className='market-slots';slots.setAttribute('aria-label',(job.claimed_count??0)+' of 5 claimed');for(let i=0;i<5;i++){const dot=element('i');if(i<(job.claimed_count??0))dot.className='filled';slots.append(dot);}if(!jobsView)badges.append(slots,element('small',(job.claimed_count??0)+'/5'));
+          item.append(top,meta,badges);
           item.onclick=()=>selectLead(job.id,true);
           leadIndex.append(item);
           if(focused===job.id)item.focus({preventScroll:true});
@@ -289,11 +304,11 @@ window.MushaMarket = (() => {
       }
       const hash=location.hash.slice(1);
       const requested=!focusedJob&&hash.startsWith('job-')?hash.slice(4):null;
-      if(requested&&entries.has(requested)){
+      if(requested&&jobs.some(j=>j.id===requested)){
         focusedJob=true;
         selectLead(requested,true);
         entries.get(requested).card.scrollIntoView({block:'nearest'});
-      }else if(jobs.length){selectLead(entries.has(selectedLead)?selectedLead:jobs[0].id);}
+      }else if(jobs.length){selectLead(jobs.some(j=>j.id===selectedLead)?selectedLead:jobs[0].id);}
     }
 
     function createCard(job,prior,claimed,preview) {
@@ -308,7 +323,7 @@ window.MushaMarket = (() => {
       }
       card.append(head);
       const badges=element('div');badges.className='lead-badges';
-      if(job.urgency==='Today')badges.append(element('span','Needed today'));
+      if(job.status==='open'&&job.urgency==='Today')badges.append(element('span','Needed today'));
       if(preview.repeat_customer)badges.append(element('span','Returning customer'));
       if(badges.childElementCount)card.append(badges);
       if(preview.first_name)card.append(element('p',preview.first_name+' is looking for help with this job.'));
@@ -371,7 +386,7 @@ window.MushaMarket = (() => {
         });card.append(form);
       }
       if(job.status==='open'&&!claimed&&!prior&&preview.claim_cost!=null){
-        const claimLabel=preview.claim_cost>0?'Review claim · '+preview.claim_cost+' credits':'Claim lead free';
+        const claimLabel=preview.claim_cost>0?'Review claim · '+preview.claim_cost+' credits':'Claim lead — free';
         const claim=element('button',claimLabel);claim.dataset.claimLabel=claimLabel;claim.type='button';claim.className='lead-claim';
         const notice=element('p');notice.setAttribute('role','status');
         const accept=async()=>{
@@ -379,7 +394,7 @@ window.MushaMarket = (() => {
           try{
             const {error}=await db.rpc('market_claim_at_price',{lead:job.id,business:pro.id,expected_credits:preview.claim_cost});
             if(error)throw error;
-            activeFilter='claimed';
+            activeFilter='claimed';resetPage();
             await refreshJobs();
             selectLead(job.id,true);
           }catch(error){
@@ -416,28 +431,33 @@ window.MushaMarket = (() => {
       if (updating) {refreshPending=true;return;}
       updating=true;
       try {
-        const [jobResult,offerResult,claimResult] = await Promise.all([
-          listJobQuery(db,pro,view),
-          overview?{data:[]}:db.from('quotes').select('job_id,status,amount').eq('professional_id',pro.id).order('created_at',{ascending:false}).limit(50),
-          !overview?db.from('lead_claims').select('job_id').eq('professional_id',pro.id).order('claimed_at',{ascending:false}).limit(50):{data:[]}
-        ]);
-        if (jobResult.error || offerResult.error || claimResult.error) throw jobResult.error || offerResult.error || claimResult.error;
-        let jobs=jobResult.data;
-        const offers=new Map(offerResult.data.map(q=>[q.job_id,q]));
-        const claims=new Set(claimResult.data.map(row=>row.job_id));
-        const ids=new Set(jobs.map(job=>job.id));
-        if(view==='leads'){
-          const missing=[...new Set([...claims,...offers.keys()])].filter(id=>!ids.has(id)).slice(0,50);
-          if(missing.length){
-            const history=await db.from('jobs').select(jobFields).in('id',missing).order('created_at',{ascending:false});
-            if(history.error)throw history.error;
-            jobs=[...jobs,...history.data].sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at));
-            history.data.forEach(job=>ids.add(job.id));
+        const revision=queryRevision;
+        let jobs,offers=new Map(),claims=new Set();
+        if(overview){
+          const result=await listJobQuery(db,pro,view);
+          if(result.error)throw result.error;
+          jobs=result.data;
+        }else{
+          const result=await db.rpc('market_queue_page_v1',{business:pro.id,queue_view:jobsView?'jobs':'leads',queue_filter:activeFilter,search_term:searchText,before_created:cursor?.created_at??null,before_id:cursor?.id??null});
+          if(result.error)throw result.error;
+          if(revision!==queryRevision)return;
+          const rows=result.data||[];
+          jobs=rows.slice(0,30);
+          nextCursor=rows.length>30?jobs[jobs.length-1]:null;
+          for(const j of jobs){
+            if(j.claimed)claims.add(j.id);
+            if(j.quote_status!=null)offers.set(j.id,{job_id:j.id,status:j.quote_status,amount:j.quote_amount});
           }
         }
-        const previews=jobs.length?await db.rpc('market_lead_previews',{business:pro.id,targets:jobs.map(job=>job.id)}):{data:[]};
-        if(previews.error)throw previews.error;
-        const byId=new Map(previews.data.map(row=>[row.id,row]));
+        const ids=new Set();
+        const byId=new Map();
+        // The authorization RPC permits at most 150 targets. Keep calls bounded.
+        for(let i=0;i<jobs.length;i+=100){
+          const previews=await db.rpc('market_lead_previews',{business:pro.id,targets:jobs.slice(i,i+100).map(job=>job.id)});
+          if(previews.error)throw previews.error;
+          for(const row of previews.data||[])byId.set(row.id,row);
+        }
+        if(revision!==queryRevision)return;
         jobs=jobs.filter(job=>byId.has(job.id));
         ids.clear();
         jobs.forEach(job=>ids.add(job.id));
@@ -479,15 +499,10 @@ window.MushaMarket = (() => {
           if(time)time.textContent=leadAge(job.created_at);
           if (results.children[index]!==entry.card) results.insertBefore(entry.card,results.children[index]||null);
         });
-        const countText=jobsView?jobs.length+(jobs.length===1?' job':' jobs')
-          :jobs.length+(overview?' latest':'')+(jobs.length===1?' matching request':' matching requests');
+        const countText=overview?jobs.length+' latest matching requests':jobs.length+' '+(jobsView?'jobs':'leads')+' · Page '+(cursorHistory.length+1);
         const empty=jobsView?'No assigned or completed jobs yet.':'No matching leads yet. Review your services and coverage to receive relevant requests.';
         const message=(jobs.length?countText:empty)+' · '+(connected?'Live updates':'Auto-refresh on');
         rendered=jobs;
-        if(view==='leads' && !focusedJob && location.hash.startsWith('#job-')) {
-          const entry=entries.get(location.hash.slice(5));
-          if(entry) activeFilter=entry.claimed?'claimed':'all';
-        }
         renderFilter();
         if (status.textContent!==message) status.textContent=message;
       } catch {
@@ -504,7 +519,7 @@ window.MushaMarket = (() => {
     window.addEventListener('pageshow',refreshVisible);
     window.addEventListener('online',refreshVisible);
     window.addEventListener('offline',refreshVisible);
-    const poll=setInterval(refreshVisible,20000);
+    const poll=setInterval(()=>{if(!connected||!cursor)refreshVisible();},60000+Math.floor(Math.random()*15000));
     const channel=db.channel('musha-pro-lead-notices-'+view).on('postgres_changes',{
       event:'INSERT',schema:'public',table:'notifications',filter:'recipient_id=eq.'+pro.owner_id
     },refreshJobs).subscribe(state=>{
@@ -531,7 +546,7 @@ window.MushaMarket = (() => {
     let query=db.from('jobs').select(jobFields)
       .neq('customer_id',pro.owner_id);
     query=view==='jobs'?query.in('status',['assigned','completed']).eq('assigned_professional_id',pro.id):query.in('status',['open']);
-    return query.order('created_at',{ascending:false}).limit(view==='overview'?3:50);
+    return query.order('created_at',{ascending:false}).limit(view==='overview'?3:200);
   }
   async function rpc(db,action,job=null,business=null,payload={}){const r=await db.rpc('market_workspace',{action,job,business,payload});if(r.error)throw r.error;return r.data;}
   function task(root,label,fn){const b=element('button',label),status=element('p');b.type='button';status.setAttribute('role','status');b.onclick=async()=>{b.disabled=true;try{await fn();status.textContent='Saved.';}catch(e){status.textContent=e.message||'Please retry.'; }finally{b.disabled=false;}};root.append(b,status);return b;}
@@ -631,16 +646,15 @@ window.MushaMarket = (() => {
     if(!jobs.length)return;
     rpc(db,'reminders').catch(()=>{});
     const result=await db.from('quotes').select('id,job_id,amount,message,status,professionals(business_name)').in('job_id',jobs.map(j=>j.id)).order('created_at');
-    if(result.error){root.append(element('p','Quotations could not be loaded. Refresh to retry.'));return;}
+    if(result.error)root.append(element('p','Quotations could not be loaded. Refresh to retry.'));
     for(const job of jobs){
-      const offers=result.data.filter(q=>q.job_id===job.id);
+      const offers=(result.data||[]).filter(q=>q.job_id===job.id);
       const row=root.querySelector('[data-job="'+job.id+'"]');
       if(!row)continue;
       const body=row.querySelector('.portal-request-body');
-      const quotePanel=element('details');quotePanel.className='market-feature';
-      quotePanel.open=location.hash==='#'+row.id;
-      quotePanel.append(element('summary',offers.length ? 'Compare '+offers.length+' quotation'+(offers.length===1?'':'s') : 'Quotations'));
-      if(!offers.length)quotePanel.append(element('p','Matching professionals can send a quotation here.'));
+      const quotePanel=element('section');quotePanel.className='market-feature';
+      quotePanel.append(element('h4',offers.length ? 'Compare '+offers.length+' quotation'+(offers.length===1?'':'s') : 'Quotations'));
+      if(!offers.length)quotePanel.append(element('p','No quotations yet. You can still contact interested professionals directly.'));
       const grid=element('div');grid.className='portal-quote-grid';
       for(const q of offers){
         const card=element('article');
@@ -663,8 +677,27 @@ window.MushaMarket = (() => {
           location.reload();return 'Job completed.';
         });quotePanel.append(form);
       }
-      body.prepend(quotePanel);
-      lazy(body,'Professionals and reviews',target=>customerFeatures(target,db,job,uid));
+      body.append(quotePanel);
+      const interested=element('section');interested.className='market-feature';
+      interested.append(element('h4','Interested professionals'));
+      body.insertBefore(interested,quotePanel);
+      try {
+        const threads=await rpc(db,'threads',job.id);
+        const claimed=threads.filter(t=>t.claimed_at);
+        const contacts=window.MushaDirect ? await MushaDirect.contacts(db,job.id).catch(()=>[]) : [];
+        const contactById=new Map(contacts.map(x=>[x.professional_id,x]));
+        if(!claimed.length)interested.append(element('p','No interested professionals yet. Check back for updates.'));
+        for(const t of claimed){
+          const person=element('article');
+          person.append(element('strong',t.business_name||'Professional'));
+          inboxLink(person,'Send message','customer',t);
+          window.MushaDirect?.contactLinks(person,contactById.get(t.professional_id));
+          interested.append(person);
+        }
+      } catch {
+        interested.append(element('p','Interested professionals could not be loaded. Refresh to retry.'));
+      }
+      lazy(body,'Browse professionals, photos and reviews',target=>customerFeatures(target,db,job,uid));
     }
   }
   return {professional,businessFeed,customer,photoPanel,rpc,lazy,leadAge,notificationPreviews,leadNotification};

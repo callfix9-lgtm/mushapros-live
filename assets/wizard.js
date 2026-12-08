@@ -160,9 +160,54 @@
         const mapFrame=document.createElement('div');mapFrame.className='request-location-map';
         const info=document.createElement('p');info.setAttribute('role','status');
         const town=places.find(place=>place.slug===draft.town);
+        const suggestions=document.createElement('div');suggestions.className='zw-address-suggestions';suggestions.setAttribute('aria-label','Address suggestions');
+        const searchStatus=document.createElement('p');searchStatus.className='zw-address-status';searchStatus.setAttribute('role','status');
+        const attribution=document.createElement('a');attribution.href='https://www.openstreetmap.org/copyright';attribution.target='_blank';attribution.rel='noopener noreferrer';attribution.textContent='Address data © OpenStreetMap contributors';
+        address.placeholder='Start typing a street, house number or landmark';
+        let sequence=0,timer,chosen=null;
+        function dismissSuggestions(){sequence++;clearTimeout(timer);suggestions.replaceChildren();searchStatus.textContent='';}
+        function searchAddress(){
+          dismissSuggestions();chosen=null;
+          if(draft.site?.pinSource==='catalog')draft.site={address:address.value};
+          else draft.site={...draft.site,address:address.value};
+          persist();update();
+          const query=address.value.trim();
+          if(query.length<3){searchStatus.textContent='Type at least 3 characters, or enter your address manually.';return;}
+          const revision=sequence;
+          timer=setTimeout(async()=>{
+            searchStatus.textContent='Searching Zimbabwe addresses…';
+            try{
+              const result=await db.rpc('zw_search_locations',{search_term:query,near_lat:town?.latitude??null,near_lon:town?.longitude??null});
+              if(revision!==sequence||!address.isConnected)return;
+              if(result.error)throw result.error;
+              searchStatus.textContent=result.data?.length?'Choose a match, or enter another address.':'No match found. Enter your address manually.';
+              for(const hit of result.data||[]){
+                const button=document.createElement('button');button.type='button';button.className='zw-address-result';
+                const title=document.createElement('strong');title.textContent=hit.name;
+                const sub=document.createElement('small');sub.textContent=[hit.kind==='address'?'Mapped address':hit.kind==='street'?'Street':hit.kind==='settlement'?'Locality':'Landmark',hit.locality,hit.province,!hit.locality&&hit.nearby_place?'Near '+hit.nearby_place:null].filter(Boolean).join(' · ');
+                button.append(title,sub);
+                button.onclick=()=>{
+                  chosen=hit;address.value=[hit.name,hit.locality,hit.province].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(', ');
+                  draft.site={address:address.value};persist();dismissSuggestions();update();
+                  searchStatus.textContent='Address selected. Confirm the map location if you wish to attach a pin.';
+                  if(Number.isFinite(hit.latitude)&&Number.isFinite(hit.longitude)){
+                    const confirm=document.createElement('button');confirm.type='button';confirm.className='secondary';confirm.textContent='Use this mapped location';
+                    confirm.onclick=()=>{if(chosen!==hit)return;draft.site={address:address.value,lat:hit.latitude,lon:hit.longitude,pinSource:'catalog'};persist();dismissSuggestions();update();renderMap(true);};
+                    suggestions.append(confirm);
+                  }
+                };
+                suggestions.append(button);
+              }
+              const other=document.createElement('button');other.type='button';other.className='secondary zw-address-other';other.textContent='Other address — enter manually';
+              other.onclick=()=>{chosen=null;dismissSuggestions();address.focus();searchStatus.textContent='Enter your street, number or landmark, then continue.';};
+              suggestions.append(other);
+            }catch{if(revision===sequence&&address.isConnected)searchStatus.textContent='Address lookup unavailable. You can still enter your address manually.';}
+          },300);
+        }
+        address.addEventListener('input',searchAddress);
         const hasPin=()=>Number.isFinite(draft.site?.lat)&&Number.isFinite(draft.site?.lon);
         function update(){
-          info.textContent=hasPin()?'Exact location pin attached.':town?'Approximate area: '+townLabel(town):'You can enter an address or continue without a pin.';
+          info.textContent=hasPin()?(draft.site?.pinSource==='catalog'?'Mapped location pin attached — check that it represents the job site.':'Location pin attached.'):town?'Approximate area: '+townLabel(town):'You can enter an address or continue without a pin.';
           clear.hidden=!hasPin();
           map.hidden=!hasPin()&&!(Number.isFinite(town?.latitude)&&Number.isFinite(town?.longitude));
         }
@@ -170,7 +215,7 @@
           if(!navigator.geolocation){info.textContent='Location unavailable. Enter the address instead.';return;}
           pin.disabled=true;info.textContent='Requesting location permission…';
           navigator.geolocation.getCurrentPosition(pos=>{
-            draft.site={address:address.value,lat:pos.coords.latitude,lon:pos.coords.longitude};
+            draft.site={address:address.value,lat:pos.coords.latitude,lon:pos.coords.longitude,pinSource:'gps'};
             persist();pin.disabled=false;update();
           },()=>{
             pin.disabled=false;info.textContent='Location unavailable or permission declined. You can enter the address instead.';
@@ -179,19 +224,16 @@
         clear.onclick=()=>{draft.site={address:address.value};persist();mapFrame.replaceChildren();update();
           if(Number.isFinite(town?.latitude)&&Number.isFinite(town?.longitude))renderMap(false);};
         function renderMap(exact){
-          const [lat,lon,span]=exact?[draft.site.lat,draft.site.lon,.01]:[town.latitude,town.longitude,.18];
-          const url=new URL('https://www.openstreetmap.org/export/embed.html');
-          url.searchParams.set('bbox',[lon-span,lat-span,lon+span,lat+span].join(','));
-          url.searchParams.set('layer','mapnik');
-          if(exact)url.searchParams.set('marker',lat+','+lon);
-          const frame=document.createElement('iframe');frame.title=exact?'Exact location pin':'Approximate service area';frame.loading='lazy';
-          frame.referrerPolicy='no-referrer';frame.src=url.href;
-          mapFrame.replaceChildren(frame);
+          const lat=exact?draft.site.lat:town?.latitude,lon=exact?draft.site.lon:town?.longitude;
+          if(!window.MushaLocalMap){mapFrame.textContent='Local map unavailable. You can still enter an address.';return;}
+          MushaLocalMap.mount(mapFrame,{lat,lon,span:exact?.012:.1,marker:exact,onPick:(pickedLat,pickedLon)=>{
+            draft.site={address:address.value,lat:pickedLat,lon:pickedLon,pinSource:'map'};persist();update();
+            info.textContent='Your confirmed map pin is attached.';
+          }});
         }
         map.onclick=()=>renderMap(hasPin());
         const actions=document.createElement('div');actions.className='request-location-actions';actions.append(pin,map,clear);
-        field.append(label,actions,info,mapFrame);update();
-        if(Number.isFinite(town?.latitude)&&Number.isFinite(town?.longitude))renderMap(false);
+        field.append(label,searchStatus,suggestions,attribution,actions,info,mapFrame);update();
       }else if(name==='photos'){
         const note=document.createElement('p');
         note.textContent='Optional. Add up to five JPG, PNG or WebP photos, up to 5 MB each. Matching professionals can see blurred previews. Full photos are available after a claim.';
