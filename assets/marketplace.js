@@ -150,7 +150,7 @@ window.MushaMarket = (() => {
     }
   }
 
-  function leadSummary(job,preview,showMap=false,claimed=false){
+  function leadSummary(job,preview,showMap=false,claimed=false,db=null){
     const box=element('div');box.className='lead-summary';
     const facts=element('dl');facts.className='lead-summary-facts';
     const area=window.places?.find(place=>place.slug===job.town_slug);
@@ -167,12 +167,18 @@ window.MushaMarket = (() => {
     box.append(facts);
     if(job.work_mode==='local'&&area){
       const side=element('div');side.className='lead-summary-area';
-      if(Number.isFinite(area.latitude)&&Number.isFinite(area.longitude)){
-        const lat=area.latitude,lon=area.longitude;
+      if(showMap||(Number.isFinite(area.latitude)&&Number.isFinite(area.longitude))){
         const detail=element('details');detail.className='lead-area-map';
         detail.append(element('summary','Approximate area · 7 km radius'));
         const host=element('div');let mounted=false;
-        detail.addEventListener('toggle',()=>{if(detail.open&&!mounted){mounted=true;if(window.MushaLocalMap)MushaLocalMap.mount(host,{lat,lon,span:.085,radiusKm:7});else host.textContent='Local map unavailable.';}});
+        detail.addEventListener('toggle',async()=>{if(!detail.open||mounted)return;mounted=true;
+          if(!window.MushaLocalMap){host.textContent='Local map unavailable.';return;}
+          const center=await MushaLocalMap.resolveArea(area,db,window.places||[]);
+          if(!host.isConnected)return;
+          if(!center){host.textContent='No mapped locality center available.';return;}
+          detail.querySelector('summary').textContent='Approximate area · '+center.label+' · 7 km radius';
+          MushaLocalMap.mount(host,{lat:center.lat,lon:center.lon,span:.085,radiusKm:7});
+        });
         detail.append(host);side.append(detail);
         if(showMap&&!claimed)detail.open=true;
       }
@@ -327,7 +333,7 @@ window.MushaMarket = (() => {
       for(const term of Array.from(meta.querySelectorAll('dt'))){
         const pair=element('div'),value=term.nextElementSibling;term.before(pair);pair.append(term,value);
       }
-      card.append(leadSummary(job,preview,true,claimed),meta);
+      card.append(leadSummary(job,preview,true,claimed,db),meta);
       if(!jobsView){
         const capacity=element('p');capacity.className='lead-capacity';card.append(capacity);
       }
