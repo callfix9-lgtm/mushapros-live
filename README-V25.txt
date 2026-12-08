@@ -1,1 +1,0 @@
-Preview only. Search uses curated aliases and edit distance, not downloaded dictionary. Phone format checks are approximate, not ownership verification. Live geolocation requires permission and supported secure context; OSM map needs internet. Three.js CDN needs internet. Supabase, branded email and live matching not connected. No personal details persisted by wizard.

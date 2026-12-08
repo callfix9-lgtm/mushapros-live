@@ -1,1 +1,0 @@
-Static website. Amplify artifact directory: repository root. Authentication, requests, quotations and free beta wallets use the existing website Supabase project. Keep noindex during release testing. See docs/RELEASE-CHECKLIST.md for database setup, tested workflows and release blockers.

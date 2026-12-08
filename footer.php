@@ -1,0 +1,1 @@
+</main><footer class="footer">MushaPros · Zimbabwe · <a href="<?php echo esc_url(mp_url('account')); ?>">Join as a professional</a></footer><?php wp_footer(); ?></body></html>

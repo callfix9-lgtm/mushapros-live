@@ -1,3 +1,10 @@
-MushaPros V21 static preview
-Open index.html after extracting.
-1902 HTML pages before inventory. 377 proposed services, 791 inherited location records. All pages noindex pending review. No backend, authentication, staff app, live quotes or verified pricing. Location records from prior V17 source, not independently verified. Local pages are candidate combinations, not verified coverage.
+MUSHAPROS WORDPRESS MARKETPLACE — STAGING BUILD 0.1.0
+
+Upload the branch archive as a theme on a fresh staging WordPress installation.
+Do not install it on the live site yet. PHP 8.0+ and WordPress with InnoDB are required.
+Activation creates persistent prefixed tables, imports the included repository service/location catalogs, creates four public pages, and installs roles. Back up the database before activation. Tables and user records are not removed on theme switch. Core functions are bundled directly with the theme and will stop being available if the theme is switched off; migration to a standalone plugin is still pending.
+Existing repo assets and catalogs are preserved in assets/ and data/. Only selected assets are used in this staging theme. Some old JS assets depend on the previous backend and are not loaded.
+Dynamic URLs: /local/{service-slug}/{location-slug}/. Default noindex; editorial approval is manual and not a Google guarantee. No million-post expansion or invented locations. Current catalog count checked: 651 service entries x 791 location entries = 514,941 possible raw combinations, before filtering. No fixed artificial limit; 1 million is the capacity design goal, not a verified load-tested count.
+Staff admin: WordPress > MushaPros. Includes approval, open and archived jobs, basic location distribution, manual credit balance, free/paid switch, text messaging and offers.
+Native WordPress sessions expire after 24 hours; verification uses wp_mail and a hashed token. Configure and verify real SMTP delivery separately. No credentials included.
+Missing: original 36,370 address records and local street-map archive, real business import, private image attachments, actual map, live polling/push, dedicated notifications, service matching, exact-address access, payment integration, automatic sitemap generation, professional directory coverage, comprehensive SEO editorial quality checks, full mobile QA, performance/security testing, production migration. This is not a production release.
