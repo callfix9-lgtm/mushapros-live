@@ -192,11 +192,12 @@
       if(own?.address)locationPanel.append(el('p',null,own.address));
       if(area)locationPanel.append(el('p',null,[area.name,area.province].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(' · ')));
       const pin=Number.isFinite(own?.exact_lat)&&Number.isFinite(own?.exact_lon);
-      const lat=pin?own.exact_lat:area?.latitude,lon=pin?own.exact_lon:area?.longitude;
+      const center=pin?{lat:own.exact_lat,lon:own.exact_lon}:await window.MushaLocalMap?.resolveArea(area,db,window.places||[]);
+      const lat=center?.lat,lon=center?.lon;
       const host=el('div');locationPanel.append(host);
       const interested=Array.from(body.children).find(n=>n.querySelector('h4')?.textContent==='Interested professionals');
       body.insertBefore(locationPanel,interested||closure||null);
-      if(window.MushaLocalMap&&Number.isFinite(lat)&&Number.isFinite(lon))MushaLocalMap.mount(host,{lat,lon,span:pin?.012:.085,marker:pin,radiusKm:pin?0:7});
+      if(window.MushaLocalMap&&Number.isFinite(lat)&&Number.isFinite(lon)){if(!pin&&center.label)locationPanel.insertBefore(el('small',null,'Approximate center: '+center.label),host);MushaLocalMap.mount(host,{lat,lon,span:pin?.012:.085,marker:pin,radiusKm:pin?0:7});}
       else host.textContent='No mapped location pin is available for this request.';
     }
   }
