@@ -423,3 +423,12 @@ a.direct-card:hover,a.direct-card:focus-visible{border-color:#167568}
 .lead-area-map iframe{width:100%;height:220px;border:0;margin-top:8px}
 .portal-frame .lead-workspace .tools-request[hidden],.portal-frame .lead-workspace .tools-request:not(.lead-selected){display:none!important}
 @media(max-width:760px){.portal-frame .lead-workspace{grid-template-columns:1fr;gap:10px}.portal-frame .lead-workspace .lead-index{max-height:40vh}.portal-frame .lead-index button{min-height:68px;padding:9px 10px}}
+
+/* Zimbabwe location autocomplete */
+.zw-address-suggestions{display:grid;gap:6px;margin:6px 0 12px}
+.zw-address-result{display:flex!important;flex-direction:column;align-items:flex-start;text-align:left;width:100%;padding:12px!important;border:1px solid #d7e4e1!important;border-radius:10px!important;background:var(--portal-surface,#fff)!important;color:inherit!important;gap:4px}
+.zw-address-result strong{font-size:14px;line-height:1.4}
+.zw-address-result small{font-size:12px;line-height:1.4;opacity:.8}
+.zw-address-result:focus-visible,.zw-address-result:hover{border-color:#167568!important}
+.zw-address-status{font-size:12px;margin:4px 0}
+.zw-address-other{min-height:44px}
