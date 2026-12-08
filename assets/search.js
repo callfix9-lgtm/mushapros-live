@@ -73,8 +73,9 @@ function attachOptions(input,label,options) {
   input.setAttribute('role','combobox');
   input.setAttribute('aria-controls',list.id);
   input.setAttribute('aria-autocomplete','list');
-  let active=-1;
+  let active=-1, pending=null;
   function close(){
+    pending=null;
     active=-1;
     list.replaceChildren();
     list.hidden=true;
@@ -97,15 +98,41 @@ function attachOptions(input,label,options) {
         details.textContent=category;
         item.append(details);
       }
-      item.addEventListener('pointerdown',event=>event.preventDefault());
-      item.onclick=()=>{close();select();};
+      const commit=()=>{if(!list.contains(item))return;close();select();};
+      item.addEventListener('pointerdown',event=>{
+        if(event.button!==0||event.isPrimary===false)return;
+        pending={item,id:event.pointerId,x:event.clientX,y:event.clientY};
+        // Keep focus during mouse/pen selection; allow touch scrolling.
+        if(event.pointerType!=='touch')event.preventDefault();
+      });
+      item.addEventListener('pointerup',event=>{
+        const press=pending;
+        if(!press||press.item!==item||press.id!==event.pointerId)return;
+        pending=null;
+        if(Math.hypot(event.clientX-press.x,event.clientY-press.y)<=12){
+          event.preventDefault();commit();
+        }
+      });
+      item.addEventListener('pointercancel',()=>{if(pending?.item===item)pending=null;});
+      item.onclick=()=>commit();
       list.append(item);
     }
     list.hidden=!list.children.length;
     input.setAttribute('aria-expanded',String(!list.hidden));
   }
   input.addEventListener('input',draw);
-  input.addEventListener('focusout',close);
+  input.addEventListener('focusout',event=>{
+    // Mobile browsers can blur the input before the option's tap completes.
+    if(pending||field.contains(event.relatedTarget))return;
+    close();
+  });
+  // A canceled touch-scroll can leave the input blurred. Close on the next
+  // outside interaction, and detach the listener after this widget is removed.
+  const outside=event=>{
+    if(!field.isConnected){document.removeEventListener('pointerdown',outside,true);return;}
+    if(!field.contains(event.target))close();
+  };
+  document.addEventListener('pointerdown',outside,true);
   input.addEventListener('keydown',event=>{
     if(event.key==='Escape'||event.key==='Tab'){close();return;}
     const items=Array.from(list.children);

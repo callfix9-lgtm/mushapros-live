@@ -89,7 +89,15 @@
         value:townLabel(places.find(place=>place.slug===draft.town))});
       town.setAttribute('aria-labelledby','question');
       field.append(town);
-      attachTownSearch(town,places,{labelOf:townLabel});
+      const selected=places.find(place=>place.slug===draft.town);
+      if(selected)town.dataset.townSlug=selected.slug;
+      town.addEventListener('input',()=>{delete town.dataset.townSlug;});
+      attachTownSearch(town,places,{labelOf:townLabel,onSelect:place=>{
+        town.dataset.townSlug=place.slug;
+        draft.town=place.slug;
+        get('error').textContent='';
+        saveFields();
+      }});
     }
 
     function inputs() { return [...field.querySelectorAll('input:not([type=file]),select,textarea')]; }
@@ -310,8 +318,9 @@
         move(index+1);return;
       }
       if(name==='location'){
-        const value=get('town-answer').value.trim();
-        const town=places.find(place=>townLabel(place)===value)||lookup(places,value);
+        const input=get('town-answer'),value=input.value.trim();
+        const selected=places.find(place=>place.slug===input.dataset.townSlug&&townLabel(place)===value);
+        const town=selected||places.find(place=>townLabel(place)===value)||lookup(places,value);
         if(!town){get('error').textContent='Choose a town from the list.';return;}
         draft.town=town.slug;move(index+1);return;
       }
