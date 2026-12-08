@@ -153,7 +153,7 @@ window.MushaMarket = (() => {
     const box=element('div');box.className='lead-summary';
     const facts=element('dl');facts.className='lead-summary-facts';
     const area=window.places?.find(place=>place.slug===job.town_slug);
-    const locationLabel=job.work_mode==='remote'?'Remote':area?[area.name,area.province].filter(Boolean).join(', '):'On-site';
+    const locationLabel=job.work_mode==='remote'?'Remote':area?[area.name,area.province].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(', '):'On-site';
     const add=(label,value)=>{
       const row=element('div');row.append(element('dt',label),element('dd',value));facts.append(row);
     };
@@ -173,6 +173,7 @@ window.MushaMarket = (() => {
         const host=element('div');let mounted=false;
         detail.addEventListener('toggle',()=>{if(detail.open&&!mounted){mounted=true;if(window.MushaLocalMap)MushaLocalMap.mount(host,{lat,lon,span:.085,radiusKm:7});else host.textContent='Local map unavailable.';}});
         detail.append(host);side.append(detail);
+        detail.open=true;
       }
       const query=[area.name,area.province,'Zimbabwe'].filter(Boolean).join(', ');
       side.append(externalLink('View approximate area',
@@ -424,7 +425,7 @@ window.MushaMarket = (() => {
         let jobs,offers=new Map(),claims=new Set();
         if(detailId){
           const [jobResult,claimResult,offerResult]=await Promise.all([
-            db.from('jobs').select(jobFields).eq('id',detailId).maybeSingle(),
+            (jobsView?db.from('jobs').select(jobFields).eq('id',detailId).eq('assigned_professional_id',pro.id):db.from('jobs').select(jobFields).eq('id',detailId)).maybeSingle(),
             db.from('lead_claims').select('job_id').eq('professional_id',pro.id).eq('job_id',detailId).maybeSingle(),
             db.from('quotes').select('job_id,status,amount').eq('professional_id',pro.id).eq('job_id',detailId).maybeSingle()
           ]);
