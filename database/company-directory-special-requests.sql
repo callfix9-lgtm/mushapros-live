@@ -48,12 +48,12 @@ on conflict(owner_id,slot) do nothing;
 -- Only the exact submitted logo of an approved business is shared with verified users.
 -- The bucket remains private; no other application files are exposed.
 create or replace function private.directory_logo_allowed(object_name text) returns boolean
-language sql stable security definer set search_path='' as $
+language sql stable security definer set search_path='' as $$
  select private.verified_request_user() and exists (
   select 1 from public.professionals p
   where p.status='approved' and object_name=p.owner_id::text||'/'||p.id::text||'/logo'
  )
-$;
+$$;
 revoke all on function private.directory_logo_allowed(text) from public,anon,authenticated;
 grant execute on function private.directory_logo_allowed(text) to authenticated;
 drop policy if exists directory_approved_business_logo_read on storage.objects;
