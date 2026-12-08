@@ -94,5 +94,19 @@ function mount(root,options){
   canvas.addEventListener('keydown',e=>{const {dx,dy}=scale();let handled=true;switch(e.key){case '+':case '=':zoom(.6);break;case '-':zoom(1.65);break;case 'ArrowUp':lat=clamp(lat+dy/3,-23,-15);break;case 'ArrowDown':lat=clamp(lat-dy/3,-23,-15);break;case 'ArrowLeft':lon=clamp(lon-dx/3,24,34);break;case 'ArrowRight':lon=clamp(lon+dx/3,24,34);break;default:handled=false;}if(handled){e.preventDefault();schedule();}});
   render();
 }
-window.MushaLocalMap={mount};
+async function resolveArea(area,db,places=[]){
+  if(!area)return null;
+  if(valid(area.latitude,area.longitude))return {lat:area.latitude,lon:area.longitude,label:area.name};
+  const parent=places.find(p=>p.name===area.district&&p.province===area.province&&valid(p.latitude,p.longitude));
+  if(db){
+    try{
+      const {data,error}=await db.rpc('zw_search_locations',{search_term:area.name,near_lat:parent?.latitude??null,near_lon:parent?.longitude??null});
+      const matches=(data||[]).filter(p=>p.kind==='settlement'&&p.name.toLowerCase()===area.name.toLowerCase()&&valid(p.latitude,p.longitude));
+      const match=parent?matches.find(p=>Math.hypot((p.latitude-parent.latitude)*111.32,(p.longitude-parent.longitude)*105)<50):matches.length===1?matches[0]:null;
+      if(!error&&match)return {lat:match.latitude,lon:match.longitude,label:area.name};
+    }catch{}
+  }
+  return parent?{lat:parent.latitude,lon:parent.longitude,label:parent.name+' (district center)'}:null;
+}
+window.MushaLocalMap={mount,resolveArea};
 })();
