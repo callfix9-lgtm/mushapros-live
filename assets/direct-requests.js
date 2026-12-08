@@ -24,9 +24,11 @@ window.MushaDirect = (() => {
         const select=E('select');select.setAttribute('aria-label','Choose an open request');
         for(const j of jobs){const o=E('option',null,j.requested_service||j.title);o.value=j.id;select.append(o);}
         if(jobs.some(j=>j.id===jobId))select.value=jobId;
+        const note=E('textarea');note.maxLength=1000;note.placeholder='Optional message about your request';note.setAttribute('aria-label','Optional message');
+        const shareLabel=E('label');const share=E('input');share.type='checkbox';shareLabel.append(share,document.createTextNode(' Share my phone and WhatsApp details with this provider so they can contact me.'));
         const status=E('p');status.setAttribute('role','status');
-        const send=button('Submit special request',async()=>{send.disabled=true;try{await call(db,'send_direct_request_v1',{request_id:select.value,target:p.id,kind:p.kind});status.textContent='Special request sent. Track it under My special requests.';}catch{status.textContent='Unable to send. Check that your request is still open.';}finally{send.disabled=false;}},'portal-primary');
-        card.append(E('label',null,'Choose your service request'),select,send,status);
+        const send=button('Submit special request',async()=>{send.disabled=true;try{await call(db,'send_direct_request_v1',{request_id:select.value,target:p.id,kind:p.kind,note:note.value.trim(),share:share.checked});status.textContent='Special request sent. Track it under My special requests.';}catch{status.textContent='Unable to send. Check that your request is still open.';}finally{send.disabled=false;}},'portal-primary');
+        card.append(E('label',null,'Choose your service request'),select,note,shareLabel,send,status);
       }
       root.append(card);return;
     }
@@ -44,7 +46,8 @@ window.MushaDirect = (() => {
     root.append(panel);
     const list=E('div','direct-grid');panel.append(list);
     const refresh=async()=>{list.replaceChildren(E('p',null,'Loading…'));try{const rows=await call(db,'direct_request_inbox_v1',{workspace:role});list.replaceChildren();if(!rows.length)message(list,'No special requests yet.');
-      for(const s of rows){const item=E('article','direct-card');const info=E('div');info.append(E('strong',null,s.title),E('small',null,s.target_name),E('small',null,[s.urgency,s.budget_usd!=null?'US$'+s.budget_usd:'',s.status,s.job_status==='open'?'Open request':'Request closed'].filter(Boolean).join(' · ')));item.append(info);
+      for(const s of rows){const item=E('article','direct-card');const info=E('div');info.append(E('strong',null,s.title),E('small',null,s.target_name),E('small',null,[s.urgency,s.budget_usd!=null?'US$'+s.budget_usd:'',s.status,s.job_status==='open'?'Open request':'Request closed'].filter(Boolean).join(' · ')));if(s.message)info.append(E('p',null,s.message));item.append(info);
+        if(role==='pro')contactLinks(item,{phone:s.customer_phone,whatsapp:s.customer_whatsapp});
         if(role==='pro'&&s.status==='new'){for(const [label,new_status] of [['Mark reviewed','reviewed'],['Decline','declined']]){const b=button(label,async()=>{b.disabled=true;try{await call(db,'review_direct_request_v1',{request_id:s.id,new_status});await refresh();}catch{b.disabled=false;message(item,'Could not save. Try again.');}});item.append(b);}}
         list.append(item);
       }
